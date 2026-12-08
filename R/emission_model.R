@@ -7,69 +7,84 @@
 #'        The `tp_model` is the output from \code{\link{transport_model}}, 
 #'        or the path in which the output files from the \code{\link{transport_model}} are saved.
 #' @param ef_model character. A string indicating the emission factor model 
-#'        to be used. Options include `ef_usa_moves`, `ef_usa_emfac`,`ef_europe_emep`, 
-#'        ,`ef_brazil_cetesb`, and `ef_brazil_scaled_euro` (scale `ef_brazil_cetesb()` based 
+#'        to be used. Options include `ef_usa_moves`, `ef_usa_emfac`, `ef_europe_emep`,
+#'        `ef_brazil_cetesb`, and `ef_brazil_scaled_euro` (scale `ef_brazil_cetesb()` based
 #'        on `ef_scaled_euro()`).
-#' @param fleet_data data.frame. A `data.frame` with information the fleet 
-#'        characteristics. The required columns depend on the 
-#'        `ef_model` selection. See @examples for input.
+#' @param fleet_data data.frame. A `data.frame` with information the fleet
+#'        characteristics. The required columns depend on the
+#'        `ef_model` selection. See Details and Examples.
 #' @param pollutant character. Vector with one or more pollutants to be estimated.
 #'        Example: `c("CO", "CO2", "PM10", "NOx")`. See the documentation to check which 
 #'        pollutants are available for each emission factor model (`ef_usa_moves`, `ef_usa_emfac`,
-#'        `ef_europe_emep`, or `ef_brazil_cetesb`).
+#'        `ef_europe_emep`, or `ef_brazil_cetesb`). With `ef_europe_emep`, energy consumption
+#'        ("EC", in MJ/km) is not a mass and cannot be used.
 #' @param reference_year numeric. Year of reference considered to calculate the
-#'        emissions inventory. Defaults to `2020`. This 
-#'        argument is only required when the `ef_model` 
-#'        parameter is `ef_usa_moves` or `ef_usa_emfac`.
+#'        emissions inventory. Defaults to `2020`. This
+#'        argument is only used when the `ef_model`
+#'        parameter is `ef_usa_moves` or `ef_usa_emfac`. The reference year is
+#'        always taken from this argument, not from a column of `fleet_data`.
 #' @param process character; Emission process, classified in "hot_exhaust" (Default),
 #'        and wear processes (identified as "tyre","brake" and/or "road" wear). 
-#'        Note that wear processes are only available when the `ef_europe_emep` is 
-#'        selected in the @param ef_model. Details on wear emissions are presented in
+#'        Note that wear processes are only available when `ef_model` is
+#'        `ef_europe_emep`, and that `"hot_exhaust"` cannot be combined with
+#'        wear processes in the same call. Details on wear emissions are presented in
 #'        \code{\link{emi_europe_emep_wear}}.
 #' @param heightfile character or raster data. The raster file with height data,
 #'        or its filepath, used to estimate emissions considering the effect of 
 #'        street slope. This argument is used only when `ef_brazil_scaled_euro` or 
 #'        `ef_europe_emep` are selected. Default is `NULL`. Details are provided in
 #'        \code{\link{slope_class_europe_emep}}.
-#' @param parallel logical. Decides whether the function should run in parallel. 
-#'        Defaults is `TRUE`. 
-#' @param ncores integer. Number of cores to be used in parallel execution. This 
-#'        argument is ignored if parallel is `FALSE`. Default (`NULL`) selects 
-#'        the total number of available cores minus one.                
+#' @param parallel **Deprecated.** Using it gives a warning. `parallel = FALSE`
+#'        still runs sequentially; any other value is ignored. Use `ncores`
+#'        instead.
+#' @param ncores Number of parallel R processes used when `tp_model` is a
+#'        folder of files (each process loads the installed gtfs2emis).
+#'        Defaults to 2; `1` runs sequentially; `Inf` uses all available
+#'        cores, as given by `parallelly::availableCores()`, and larger values
+#'        are reduced to that number; `NULL` is treated as 2. Not used when
+#'        `tp_model` is an `sf` object.
 #' @param output_path character. File path where the function output is exported.
-#'        If `NULL` (Default), the function returns the output to user.
+#'        If `NULL` (Default), the function returns the output to user. When
+#'        `tp_model` is a folder, `output_path` must be a different folder.
 #' @param continue logical. Argument that can be used only with output_path When TRUE,
 #'        it skips processing the shape identifiers that were already saved into 
 #'        files. It is useful to continue processing a GTFS file that was stopped
 #'        for some reason. Default value is FALSE.    
-#' @param quiet Logical; Display messages from the emissions or emission factor functions. 
-#'        Default is 'TRUE'.
+#' @param quiet logical. If `TRUE` (Default), messages from the emissions and
+#'        emission factor functions are suppressed. Set to `FALSE` to display them.
 #' @details The `fleet_data` must be a `data.frame` organized according to the desired
-#' `ef_model`. The required columns is organized as follows (see @examples for real 
-#' data usage). 
-#' - `veh_type`: character; Bus type, classified according to the @param ef_model .
-#'             For `ef_emep_europe`, use "Ubus Midi <=15 t","Ubus Std 15 - 18 t",
-#'             "Ubus Artic >18 t", "Coaches Std <=18 t" or "Coaches Artic >18 t"; For 
-#'             `ef_usa_moves` or `ef_usa_emfac`, use "BUS_URBAN_D"; For `ef_brazil_cetesb`,
-#'             use "BUS_URBAN_D", "BUS_MICRO_D", "BUS_COACH_D" or "BUS_ARTIC_D". 
-#' - `type_name_eu`: character; Bus type, used only for @param ef_model `ef_scaled_euro`
-#'            are selected. The classes can be "Ubus Midi <=15 t","Ubus Std 15 - 18 t",
+#' `ef_model`. The required columns are organized as follows (see Examples for real
+#' data usage).
+#' - `veh_type`: character; Bus type, classified according to `ef_model`.
+#'             For `ef_europe_emep`, use "Ubus Midi <=15 t","Ubus Std 15 - 18 t",
+#'             "Ubus Artic >18 t", "Coaches Std <=18 t" or "Coaches Artic >18 t"; For
+#'             `ef_usa_moves` or `ef_usa_emfac`, use "BUS_URBAN_D"; For `ef_brazil_cetesb`
+#'             and `ef_brazil_scaled_euro`, use "BUS_URBAN_D", "BUS_MICRO_D",
+#'             "BUS_COACH_D" or "BUS_ARTIC_D".
+#' - `model_year`: numeric; Model year of vehicle. Required when `ef_usa_moves`,
+#'            `ef_usa_emfac`, `ef_brazil_cetesb` or `ef_brazil_scaled_euro` are selected.
+#' - `type_name_eu`: character; European bus type, used only when `ef_model` is
+#'            `ef_brazil_scaled_euro`. The classes can be "Ubus Midi <=15 t","Ubus Std 15 - 18 t",
 #'             "Ubus Artic >18 t", "Coaches Std <=18 t" or "Coaches Artic >18 t".
-#' - `reference_year`: character; Base year of the emission factor model input. 
-#'            Required only when  `ef_usa_moves` or `ef_usa_emfac` are selected.
-#' - `tech`: character; After treatment technology. This is required only 
-#'            when `emep_europe` is selected. Check `?ef_emep_europe` for details.
-#' - `euro`: character; Euro period of vehicle, classified in 
-#'            "Conventional", "I", "II", "III", "IV", "V", "VI", and "EEV". This is required only 
-#'            when `ef_emep_europe` is selected. Check `ef_europe_emep` for details.
-#' - `fuel`: character; Required when `ef_usa_moves`, `ef_usa_emfac` and
-#'            `ef_europe_emep` are selected. 
+#' - `tech`: character; After treatment technology. Required only
+#'            when `ef_europe_emep` or `ef_brazil_scaled_euro` are selected. Check
+#'            `?ef_europe_emep` for details.
+#' - `euro`: character; Euro period of vehicle, classified in
+#'            "Conventional", "I", "II", "III", "IV", "V", "VI", and "EEV". Required only
+#'            when `ef_europe_emep` or `ef_brazil_scaled_euro` are selected. Check
+#'            `?ef_europe_emep` for details.
+#' - `fuel`: character; Required when `ef_usa_moves`, `ef_usa_emfac`,
+#'            `ef_europe_emep` or `ef_brazil_scaled_euro` are selected.
 #' - `fleet_composition`: Numeric. Scaled composition of fleet. In most 
 #'            cases, the user might not know which vehicles run on each specific routes.
 #'            The composition is used to attribute a probability of a specific vehicle to 
 #'            circulate in the line. The probability sums one. Required for all emission 
 #'            factors selection. 
-#'  Users can check the [gtfs2emis fleet data vignette](https://ipeagit.github.io/gtfs2emis/articles/gtfs2emis_fleet_data.html),
+#'  For `ef_usa_moves` and `ef_usa_emfac`, the year of the emission inventory is
+#'  set with the `reference_year` argument; `fleet_data` does not need a
+#'  reference year column.
+#'
+#'  Users can check the [gtfs2emis fleet data vignette](https://ipea.github.io/gtfs2emis/articles/gtfs2emis_fleet_data.html),
 #'   for more examples. 
 #'  
 #'  Based on the input height data, the function returns the slope class between 
@@ -79,8 +94,12 @@
 #'  The function classifies the slope into one of the seven categories
 #' available on the European Environmental Agency (EEA) database, which is -0.06,
 #'  -0.04,-0.02, 0.00, 0.02, 0.04, and 0.06. 
-#' @return A `list` with emissions estimates or `NULL` with output files saved 
-#'         locally at `output_path`.
+#' @return If `output_path` is `NULL`: when `tp_model` is an `sf` object, a `list`
+#'         with emission estimates (`emi`), emission factors (`EF`), the transport
+#'         model (`tp_model`) and the fleet and pollutant information; when
+#'         `tp_model` is a path, an unnamed `list` with one such list per file.
+#'         If `output_path` is provided, `NULL` is returned and the outputs are
+#'         saved as `.rds` files in `output_path`.
 #' @family Core function
 #' @examples
 #' \donttest{
@@ -98,8 +117,7 @@
 #'                             min_speed = 2,
 #'                             max_speed = 80,
 #'                             new_speed = 20,
-#'                             spatial_resolution = 100,
-#'                             parallel = FALSE)
+#'                             spatial_resolution = 100)
 #' 
 #' # Example using Brazilian emission model and fleet
 #' fleet_data_ef_cetesb <- data.frame(veh_type = "BUS_URBAN_D",
@@ -108,13 +126,30 @@
 #'                                    fleet_composition = rep(0.1,10)
 #'                                    )
 #'                                    
-#' emi_cetesb <- progressr::with_progress(emission_model(
+#' emi_cetesb <- emission_model(
 #'                 tp_model = tp_model,
 #'                 ef_model = "ef_brazil_cetesb",
 #'                 fleet_data = fleet_data_ef_cetesb,
 #'                 pollutant = c("CO","PM10","CO2","CH4","NOx")
-#'                 ))
-#'                             
+#'                 )
+#'
+#' # Example using Brazilian emission factors scaled by the European model
+#' fleet_data_scaled_euro <- data.frame(veh_type = "BUS_URBAN_D",
+#'                                      type_name_eu = "Ubus Std 15 - 18 t",
+#'                                      model_year = c(2010, 2015),
+#'                                      euro = c("III", "V"),
+#'                                      fuel = "D",
+#'                                      tech = c("-", "SCR"),
+#'                                      fleet_composition = c(0.4, 0.6)
+#'                                      )
+#'
+#' emi_scaled_euro <- emission_model(
+#'                 tp_model = tp_model,
+#'                 ef_model = "ef_brazil_scaled_euro",
+#'                 fleet_data = fleet_data_scaled_euro,
+#'                 pollutant = c("CO","PM10","NOx")
+#'                 )
+#'
 #' # Example using European emission model and fleet
 #' fleet_data_ef_europe <- data.frame(  veh_type = c("Ubus Midi <=15 t",
 #'                                                   "Ubus Std 15 - 18 t",
@@ -124,36 +159,35 @@
 #'                                    , tech = c("-","SCR","SCR")
 #'                                    , fleet_composition = c(0.4,0.5,0.1))
 #'                                    
-#' emi_emep <- progressr::with_progress(emission_model(tp_model = tp_model
+#' emi_emep <- emission_model(tp_model = tp_model
 #'                           , ef_model = "ef_europe_emep"
 #'                           , fleet_data = fleet_data_ef_europe
-#'                           , pollutant = c("PM10","NOx")))
-#' emi_emep_wear <- progressr::with_progress(emission_model(tp_model = tp_model
+#'                           , pollutant = c("PM10","NOx"))
+#' emi_emep_wear <- emission_model(tp_model = tp_model
 #'                           , ef_model = "ef_europe_emep"
 #'                           , fleet_data = fleet_data_ef_europe
 #'                           , pollutant = "PM10"
-#'                           , process = c("tyre","road","brake")))
-#' raster_cur <- system.file("extdata/bra_cur-srtm.tif", package = "gtfs2emis")                           
-#' emi_emep_slope <- progressr::with_progress(emission_model(tp_model = tp_model
+#'                           , process = c("tyre","road","brake"))
+#' raster_cur <- system.file("extdata/bra_cur-srtm.tif", package = "gtfs2emis")
+#' emi_emep_slope <- emission_model(tp_model = tp_model
 #'                           , ef_model = "ef_europe_emep"
 #'                           , fleet_data = fleet_data_ef_europe
 #'                           , heightfile = raster_cur
-#'                           , pollutant = c("PM10","NOx")))  
-#'                                                   
-#' # Example using US EMFAC emission model and fleet
+#'                           , pollutant = c("PM10","NOx"))
+#'
+#' # Fleet data for the US MOVES and EMFAC emission models
+#' # (the inventory year is set with the `reference_year` argument)
 #' fleet_data_ef_moves <- data.frame(  veh_type = "BUS_URBAN_D"
 #'                                   , model_year = 2010:2019
 #'                                   , fuel = "D"
-#'                                   , reference_year = 2020
 #'                                   , fleet_composition = rep(0.1,10))
-#'                                   
+#'
 #' fleet_data_ef_emfac <- data.frame(  veh_type =  "BUS_URBAN_D"
 #'                                   , model_year = 2010:2019
 #'                                   , fuel = "D"
-#'                                   , reference_year = 2020
 #'                                   , fleet_composition = rep(0.1,10))
-#'                                   
-#' # Example using US MOVES emission model and fleet
+#'
+#' # Examples using US MOVES and EMFAC emission models
 #' emi_moves <- emission_model(tp_model = tp_model
 #'                           , ef_model = "ef_usa_moves"
 #'                           , fleet_data = fleet_data_ef_moves
@@ -175,95 +209,116 @@ emission_model <- function(  tp_model
                              , reference_year = 2020
                              , process = "hot_exhaust"
                              , heightfile = NULL
-                             , parallel = TRUE
-                             , ncores = NULL
+                             , parallel = NULL
+                             , ncores = 2
                              , output_path = NULL
                              , continue = FALSE
                              , quiet = TRUE){
-  #tp_model = tp_model
-  #ef_model = "ef_europe_emep"
-  #fleet_data = my_fleet
-  #pollutant = "PM10"
-  #reference_year = 2020
-  #process = c("tyre","brake","road")
-  #heightfile = NULL
-  #parallel = TRUE
-  #ncores = NULL
-  #output_path = NULL
-  #continue = FALSE
-  #quiet = TRUE
+  # deprecated arguments ----
+  if(!missing(parallel)){
+    cli::cli_warn(c("!" = "The {.arg parallel} argument of {.fn emission_model} is deprecated."
+                    , "i" = "Use {.arg ncores} instead ({.code ncores = 1} runs sequentially).")
+                  , class = "gtfs2emis_deprecated")
+    # old code with parallel = FALSE stays sequential
+    if(isFALSE(parallel)) ncores <- 1
+  }
+
   # A) Checking inputs -----
-  
-  checkmate::assert_data_frame(fleet_data, null.ok = FALSE)
-  checkmate::assert_vector(pollutant, null.ok = FALSE)
-  checkmate::assert_logical(parallel, null.ok = FALSE)
-  
-  if(parallel)  checkmate::assert_integerish(ncores,lower = 1,upper = parallelly::availableCores(omit = 1),null.ok = TRUE)
-  
-  checkmate::assert_logical(continue, null.ok = FALSE)
-  checkmate::assert_logical(quiet, null.ok = FALSE)
-  checkmate::assert_numeric(reference_year, lower = 2000, finite = TRUE, any.missing = TRUE)
-  checkmate::assert(
+
+  # number of parallel processes (used only when tp_model is a folder)
+  if(is.null(ncores)) ncores <- 2
+  assert_number(ncores, lower = 1)
+  ncores <- min(ncores, parallelly::availableCores())
+  assert_integerish(ncores, lower = 1)
+
+  assert_data_frame(fleet_data, null.ok = FALSE)
+  assert_vector(pollutant, null.ok = FALSE)
+  assert_logical(continue, null.ok = FALSE)
+  assert_logical(quiet, null.ok = FALSE)
+  assert_numeric(reference_year, lower = 2000, finite = TRUE, any.missing = TRUE)
+  assert_checks(
     checkmate::check_class(tp_model, classes = c("sf", "data.frame"))
     , checkmate::check_class(tp_model, classes = c("character"))
-    , combine = "or"
+    , combine = "or", .var.name = "tp_model"
   )
-  if(is.character(tp_model)) checkmate::assert_directory_exists(tp_model)
-  checkmate::assert_string(output_path, null.ok = TRUE)
-  if(!is.null(output_path)) checkmate::assert_directory_exists(output_path)
+  if(is.character(tp_model)) assert_directory_exists(tp_model)
+  assert_string(output_path, null.ok = TRUE)
+  if(!is.null(output_path)) assert_directory_exists(output_path)
+  # writing into the input folder would overwrite the transport model files
+  if(is.character(tp_model) && !is.null(output_path)){
+    same_dir <- normalizePath(c(tp_model[1], output_path), winslash = "/", mustWork = TRUE)
+    if(.Platform$OS.type == "windows") same_dir <- tolower(same_dir)
+    if(same_dir[1] == same_dir[2]){
+      cli::cli_abort(c("{.arg output_path} must differ from the {.arg tp_model} folder."
+                       , "x" = "Writing to {.path {output_path}} would overwrite the transport model files.")
+                     , class = "gtfs2emis_error")
+    }
+  }
   
   ## height file ----
-  checkmate::assert(
+  assert_checks(
     checkmate::check_class(heightfile, classes = c("RasterLayer","Raster"),null.ok = TRUE)
     , checkmate::check_class(heightfile, classes = c("character"),null.ok = TRUE)
-    , combine = "or"
+    , combine = "or", .var.name = "heightfile"
   )
-  if(is.character(heightfile)) checkmate::assert_file_exists(heightfile)
+  if(is.character(heightfile)) assert_file_exists(heightfile)
   
   ## i) EF model ----
-  checkmate::assert_choice(ef_model
+  assert_choice(ef_model
                            ,c("ef_brazil_cetesb","ef_usa_emfac"
                               ,"ef_usa_moves","ef_europe_emep"
                               ,"ef_brazil_scaled_euro")
                            ,null.ok = FALSE)
+  ## process ----
+  assert_character(process, any.missing = FALSE, min.len = 1)
+  assert_subset(process, c("hot_exhaust", "tyre", "brake", "road"))
+  if(any(process != "hot_exhaust") && ef_model != "ef_europe_emep"){
+    cli::cli_abort(c("Wear processes ({.val tyre}, {.val brake}, {.val road}) are only available with {.code ef_model = \"ef_europe_emep\"}."
+                     , "x" = "{.arg process} is {.val {process}} and {.arg ef_model} is {.val {ef_model}}.")
+                   , class = "gtfs2emis_error")
+  }
+  if("hot_exhaust" %in% process && length(unique(process)) > 1){
+    cli::cli_abort(c("{.arg process} cannot mix {.val hot_exhaust} with wear processes."
+                     , "i" = "Run {.fn emission_model} once for {.val hot_exhaust} and once for the wear processes.")
+                   , class = "gtfs2emis_error")
+  }
   ## ii) Fleet data  | EF model ----
   if (ef_model != "ef_europe_emep"){
-    checkmate::assert(
+    assert_checks(
       checkmate::check_choice('veh_type', names(fleet_data))
       , checkmate::check_choice('model_year', names(fleet_data))
       , checkmate::check_choice('fleet_composition', names(fleet_data))
-      , combine = "and"
+      , combine = "and", .var.name = "fleet_data"
     )
   }
+  if (ef_model %in% c("ef_usa_moves","ef_usa_emfac")){
+    assert_choice('fuel', names(fleet_data), .var.name = "fleet_data")
+  }
   if (ef_model == "ef_brazil_scaled_euro"){
-    checkmate::assert(
+    assert_checks(
       checkmate::check_choice('euro', names(fleet_data))
       , checkmate::check_choice('type_name_eu', names(fleet_data))
       , checkmate::check_choice('fuel', names(fleet_data))
       , checkmate::check_choice('tech', names(fleet_data))
-      , combine = "and"
+      , combine = "and", .var.name = "fleet_data"
     )
   }
   if (ef_model == "ef_europe_emep"){
     if("hot_exhaust" %in% process){
-      checkmate::assert(
-        checkmate::check_choice('euro', names(fleet_data))
+      assert_checks(
+        checkmate::check_choice('veh_type', names(fleet_data))
+        , checkmate::check_choice('euro', names(fleet_data))
         , checkmate::check_choice('fuel', names(fleet_data))
         , checkmate::check_choice('tech', names(fleet_data))
         , checkmate::check_choice('fleet_composition', names(fleet_data))
-        , combine = "and"
+        , combine = "and", .var.name = "fleet_data"
       )
     }else{
-      # process
-      checkmate::assert_vector(process,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-      checkmate::assert_class(process,"character")
-      name_process <- c('tyre','brake','road')
-      for(i in process) checkmate::assert_choice(i,name_process)
       # names fleet_data
-      checkmate::assert(
+      assert_checks(
         checkmate::check_choice('veh_type', names(fleet_data))
         , checkmate::check_choice('fleet_composition', names(fleet_data))
-        , combine = "and"
+        , combine = "and", .var.name = "fleet_data"
       )
     }
   }
@@ -273,33 +328,21 @@ emission_model <- function(  tp_model
   ### Character input path----
   if(is.character(tp_model)){ 
     
-    tp_fname_files <- list.files(path = tp_model,pattern = ".rds"
+    tp_fname_files <- list.files(path = tp_model,pattern = "\\.rds$"
                                  ,all.files = TRUE,full.names = TRUE)
-    tp_name_files <- list.files(path = tp_model,pattern = ".rds"
+    tp_name_files <- list.files(path = tp_model,pattern = "\\.rds$"
                                 ,all.files = TRUE,full.names = FALSE)
     
     # check if there is files with .txt|.rds patterns
     if(length(tp_fname_files) == 0){ 
-      stop(sprintf("No files with patterns '.rds' were found in %s path "
-                   ,tp_model,".\n Please provide a valid input path."))
+      cli::cli_abort(c("No {.file .rds} files were found in {.path {tp_model}}."
+                       , "i" = "Please provide a valid input path.")
+                     , class = "gtfs2emis_error")
     }
     
   }
-  
-  if(parallel){
-    # number of cores
-    if(is.null(ncores)){
-      ncores <- parallelly::availableCores(omit = 1)
 
-      if(!quiet) message(paste('Using', ncores, 'CPU cores'))
-    }
-    
-    oplan <- future::plan("multisession", workers = ncores)
-    on.exit(future::plan(oplan), add = TRUE)
-    
-    
-  }
-  # B) EF function ---------------- 
+  # B) EF function ----------------
   
   # Generate EF cetesb_brazil before the loop
   # to avoid multiple runs in the loop
@@ -355,7 +398,7 @@ emission_model <- function(  tp_model
     }
     if(ef_model == "ef_usa_emfac"){
       
-      temp_ef <- ef_usa_emfac(pollutant = pollutant,
+      temp_ef <- ef_usa_emfac(pollutant = pollutant
                               , reference_year = reference_year
                               , model_year = fleet_data$model_year
                               , speed = temp_shape$speed
@@ -385,6 +428,7 @@ emission_model <- function(  tp_model
                                 , euro = fleet_data$euro
                                 , pollutant = pollutant
                                 , fuel = fleet_data$fuel
+                                , tech = fleet_data$tech
                                 , SDC = 19
                                 , slope = slope_input
                                 , load = 0.5
@@ -473,13 +517,16 @@ emission_model <- function(  tp_model
   ## E) IF 'tp_model' is character -----
   if(is.character(tp_model)){ 
     
-    # Check parallel condition
-    if(parallel){
-      
+    # parallel processes over the files
+    if(ncores > 1){
+      oplan <- future::plan("multisession", workers = ncores)
+      on.exit(future::plan(oplan), add = TRUE)
+
       requiredPackages = c("data.table", "sf", "units")
       emisLine <- furrr::future_map(.x = 1:length(tp_fname_files)
                                     ,.f = prepare_emis_output
                                     ,.options = furrr::furrr_options(
+                                      seed = TRUE,
                                       packages = requiredPackages))
     }else{
       emisLine <- lapply(X = 1:length(tp_fname_files)
@@ -494,8 +541,12 @@ emission_model <- function(  tp_model
     
     ## F) If 'tp_model' is transport model -----
     
-    tmp_emis <- core_fun_emis(tp_model)
-    
+    if(quiet){
+      tmp_emis <- suppressMessages(core_fun_emis(tp_model))
+    }else{
+      tmp_emis <- core_fun_emis(tp_model)
+    }
+
     #  Output NULL 
     if (is.null(output_path)) {
       return(tmp_emis)
@@ -505,9 +556,8 @@ emission_model <- function(  tp_model
                           ,unique(tp_model$shape_id)[1]
                           ,".rds")
     
-    if( data.table::uniqueN(tp_model$shape_id) > 1 & quiet == "FALSE"){
-      message(sprintf("Writing output as '%s' file."
-                      ,export_path))
+    if( data.table::uniqueN(tp_model$shape_id) > 1 & !quiet){
+      cli::cli_inform("Writing output as {.file {export_path}} file.")
     }
     
     # continue condition

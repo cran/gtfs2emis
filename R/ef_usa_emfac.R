@@ -3,13 +3,13 @@
 #' 
 #' @description 
 #' Returns a vector or data.frame of emission factors for buses based on the
-#' [California EMission Factor model (EMFAC2017)](https://arb.ca.gov/emfac/). 
+#' [California EMission Factor model (EMFAC2017)](https://emfac.arb.ca.gov/). 
 #' The model considers emission factors (EF) of urban buses in California 
 #' (United States), considering different pollutants, years of reference, model 
 #' year, fuel, speed ranges, type of regions, model version, and type of season. 
 #' The gtfs2emis package currently supports EF only for "Statewide" region type, 
 #' and "Annual" season.  Specific data of these variables can be download at 
-#' <<https://arb.ca.gov/emfac/emissions-inventory>>.
+#' <<https://emfac.arb.ca.gov/emissions-inventory/>>.
 #'
 #' @param pollutant character. Pollutants: "CH4" (Methane), "CO" (Carbon 
 #'        Monoxide), "CO2" (Carbon Dioxide), "N2O" (Nitrous Oxide), "NOx" 
@@ -26,7 +26,7 @@
 #' @template as_list
 #' 
 #' @return List or data.table. Emission factors in units 'g/km' by speed and model_year.
-#' @source \url{https://arb.ca.gov/emfac/}
+#' @source \url{https://emfac.arb.ca.gov/}
 #' 
 #' @family Emission factor model
 #' 
@@ -42,6 +42,7 @@
 #' @export
 ef_usa_emfac <- function(pollutant, reference_year = 2020, fuel = 'D'
                          , model_year, speed, as_list = TRUE){
+  call <- rlang::current_env()  # header for conditions raised inside closures
   
   # Use specific name-----
   tmp_fuel <- fuel
@@ -52,26 +53,26 @@ ef_usa_emfac <- function(pollutant, reference_year = 2020, fuel = 'D'
   
   # check inputs ----
   # pollutant
-  checkmate::assert_vector(pollutant,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_character(pollutant,any.missing = FALSE,min.len = 1)
-  for(i in pollutant) checkmate::assert_choice(i,unique(ef_usa_emfac_db$pollutant),null.ok = FALSE)
+  assert_vector(pollutant,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_character(pollutant,any.missing = FALSE,min.len = 1)
+  for(i in pollutant) assert_choice(i,unique(ef_usa_emfac_db$pollutant),null.ok = FALSE, .var.name = "pollutant")
   
   # reference_year
-  checkmate::assert_vector(reference_year,any.missing = FALSE,len = 1,null.ok = FALSE)
-  checkmate::assert_numeric(reference_year,lower = 2010,upper = 2020,len = 1,any.missing = FALSE)
+  assert_vector(reference_year,any.missing = FALSE,len = 1,null.ok = FALSE)
+  assert_numeric(reference_year,lower = 2010,upper = 2020,len = 1,any.missing = FALSE)
   
   # fuel
-  checkmate::assert_vector(fuel,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_character(fuel,any.missing = FALSE,min.len = 1)
-  for(i in fuel) checkmate::assert_choice(i,unique(ef_usa_emfac_db$fuel),null.ok = FALSE)
+  assert_vector(fuel,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_character(fuel,any.missing = FALSE,min.len = 1)
+  for(i in fuel) assert_choice(i,unique(ef_usa_emfac_db$fuel),null.ok = FALSE, .var.name = "fuel")
   
   # model_year
-  checkmate::assert_vector(model_year,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_numeric(model_year,lower = 1982,upper = 2020,min.len = 1,any.missing = FALSE)
+  assert_vector(model_year,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_numeric(model_year,lower = 1982,upper = 2020,min.len = 1,any.missing = FALSE)
   # speed
-  checkmate::assert_vector(speed,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_numeric(speed,lower = 1,upper = 113)
-  checkmate::assert_class(speed,"units")
+  assert_vector(speed,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_numeric(speed,lower = 1,upper = 113)
+  assert_class(speed,"units")
   
     # Pre-filter in usa data----
   temp_emfac <- ef_usa_emfac_db[reference_year %in% as.character(unique(tmp_reference_year)) &
@@ -97,13 +98,18 @@ ef_usa_emfac <- function(pollutant, reference_year = 2020, fuel = 'D'
     
     temp_ef0 <- sapply(seq_along(tmp_model_year), function(j){   # j = 1
       # Filter Model Year & Pollutant & Fuel
-      temp_emfac2 <- data.table::copy(temp_emfac)[pollutant %in% i & 
-                                                    model_year %in% tmp_model_year[j] & 
-                                                    fuel %in% tmp_fuel[j], ]
+      temp_emfac2 <- temp_emfac[pollutant %in% i & 
+                                model_year %in% tmp_model_year[j] & 
+                                fuel %in% tmp_fuel[j], ]
       # check condition
       if(dim(temp_emfac2)[1] == 0){
-        stop(paste0("Invalid inputs: Emission Factor do not exist.\n"
-                    ,"Please check `data(ef_usa_emfac_db)` for valid emission factors."))
+        cli::cli_abort(c("No available emission factor for this combination of parameters:"
+                         , "*" = "pollutant: {.val {i}}"
+                         , "*" = "model_year: {.val {tmp_model_year[j]}}"
+                         , "*" = "fuel: {.val {tmp_fuel[j]}}"
+                         , "i" = "Check {.code data(ef_usa_emfac_db)} for available data.")
+                       , class = c("gtfs2emis_missing_ef", "gtfs2emis_error")
+                       , call = call)
       }
       return(temp_emfac2[, ef])
     }) 
@@ -116,24 +122,12 @@ ef_usa_emfac <- function(pollutant, reference_year = 2020, fuel = 'D'
   ef_final <- do.call(cbind, ef_pol)
   
   # Filter Speed based on emission factor data.table speed interval-----------
-  tmp_speed2 <- rep(NA, length(tmp_speed))
-  
-  # data.table with upper_limit info
-  temp_order_dt <- data.table::data.table(
-    "limit" =  
-      sort(as.numeric(unique(
-        temp_emfac$upper_speed_interval)
-      ), decreasing = TRUE)
-    ,"id" = data.table::uniqueN(temp_emfac$upper_speed_interval):1
-  )
-  
-  for(t in 1:nrow(temp_order_dt)){ # t = 10
-    tmp_speed2[tmp_speed <= temp_order_dt$limit[t]] <- temp_order_dt$id[t]
-  }
-  
-  # case of speed lower than upper_limit_speed
-  tmp_speed2[tmp_speed2 == 0] <- 1
-  
+  # bin k is (limit[k-1], limit[k]]: the first upper limit >= speed
+  # (a speed above the top limit, ruled out by the checks above, gives NA)
+  tmp_limit <- sort(as.numeric(unique(temp_emfac$upper_speed_interval)))
+  tmp_speed2 <- findInterval(tmp_speed, tmp_limit, left.open = TRUE) + 1L
+  tmp_speed2[tmp_speed2 > length(tmp_limit)] <- NA
+
   ef_final <- ef_final[tmp_speed2,]
   
   # add units

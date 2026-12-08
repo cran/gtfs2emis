@@ -9,22 +9,32 @@
 #' 
 #' @param speed units; Speed in 'km/h'.
 #' @param veh_type character; Bus type, classified in "Ubus Midi <=15 t","Ubus Std 15 - 18 t","Ubus Artic >18 t",
-#' "Coaches Std <=18 t","Coaches Artic >18 t".
+#' "Coaches Std <=18 t","Coaches Artic >18 t". `veh_type`, `euro`, `fuel`, `tech` and
+#' `fcorr` describe the same vehicles: each has length 1 (used for every vehicle) or one
+#' common length; other lengths are an error.
 #' @param euro character; Euro period of vehicle, classified in "Conventional", "I", "II", "III", "IV", "V", "VI", and "EEV".
-#' @param pollutant character; Pollutant, classified in "FC","CO2","CO","NOx","VOC","PM10","EC","CH4","NH3","N2O". "FC" means Fuel Consumption. 
+#' @param pollutant character; Pollutant, classified in "FC","CO2","CO","NOx","VOC","PM10","EC","CH4","NH3","N2O". "FC" is fuel consumption (g/km).
+#' "EC" is energy consumption, returned in MJ/km; it cannot be used in [emission_model()].
+#' `"SPN23 [#/kWh]"` in `ef_europe_emep_db` is not supported. FC and CO2 are not available
+#' for every combination (e.g. there is no CO2 for "BD" or for "Conventional" diesel buses).
 #' @param fuel character; Fuel type, classified in "D" (Diesel),"DHD" (Diesel Hybrid ~ Diesel),
 #' "DHE" (Diesel Hybrid ~ Electricity), "CNG" (Compressed Natural Gas), "BD" (Biodiesel).   
 #' @param tech character; After treatment technology, classified in "SCR" (Selective Catalytic Reduction), 
 #' "EGR" (Exhaust Gas Recirculation), and "DPF+SCR" (Diesel Particulate Filter + SCR, for Euro VI). Default is "SCR" for "IV" and "V". There are 
-#' no available after treatment technology associated with euro standards "Conventional", "I", "II" and "III". 
-#' @param slope numeric; Slope gradient, classified in -0.06, -0.04, -0.02, 0.00, 0.02, 0.04 and 
-#' 0.06. Negative gradients means downhills and positive uphills. Default is 0.0.
-#' @param load numeric; Load ratio, classified in 0.0, 0.5 and 1.0. Default is 0.5.
-#' @param fcorr numeric; Correction based on fuel composition. The length must be one per
-#' each euro standards. Default is 1.0.
+#' no available after treatment technology associated with euro standards "Conventional", "I", "II", "III",
+#' "EEV" and "PRE"; for them "-" is used, with a message.
+#' @param slope numeric; Slope gradient, classified in -0.06, -0.04, -0.02, 0.00, 0.02, 0.04 and
+#' 0.06. Negative gradients means downhills and positive uphills. Default is 0.0. Either one
+#' value or one value per `speed`. Values are rounded to two decimals; other values are an
+#' error. Some pollutants (e.g. "CH4", "NH3", "N2O") and some CNG and hybrid combinations are
+#' only available at slope 0.00 and load 0.5; for them, that value is used with a message.
+#' @param load numeric; Load ratio, classified in 0.0, 0.5 and 1.0. Default is 0.5. Either one
+#' value or one value per `speed`.
+#' @param fcorr numeric; Correction based on fuel composition, non-negative. Length 1 or
+#' one value per vehicle (see `veh_type`). Default is 1.0.
 #' @param as_list logical; Returns emission factors as a list, instead of data.table format. Default is TRUE.
 #' 
-#' @return List. emission factors in units 'g/km' (list or a data.table).
+#' @return List. emission factors in units 'g/km' (list or a data.table); "EC" is in 'MJ/km'.
 #' @details 
 #' 
 #' The new convention for vehicles names are translated from the EMEP/EEA report:
@@ -49,7 +59,7 @@
 #'  
 #' The R scripts used to download and pre-process 4 EMEP/EEA editions (2019, 2016, 2013 and 2007)
 #' can be accessed in the 'gtfs2emis' GitHub repository at
-#' <<https://github.com/ipeaGIT/gtfs2emis/blob/master/data-raw/ef_europe_emep_db.R>>  
+#' <<https://github.com/ipea/gtfs2emis/blob/master/data-raw/ef_europe_emep_db.R>>  
 #' 
 #' EMEP/EEA data and reports can be accessed in the following links:
 #'  - 2019 edition \url{https://www.eea.europa.eu/en/analysis/publications/emep-eea-guidebook-2019/part-b-sectoral-guidance-chapters/1-energy/},
@@ -64,12 +74,13 @@
 #' @examples
 #' ef_europe_emep( speed = units::set_units(1:100,"km/h"),
 #'                 veh_type = c("Ubus Midi <=15 t","Ubus Std 15 - 18 t","Ubus Artic >18 t"),
-#'                 euro = c("IV","V"),
+#'                 euro = c("IV","V","V"),
 #'                 fuel = "D",
 #'                 pollutant = c("CO","PM10","CH4","NOx"),
 #'                 as_list = FALSE) 
 ef_europe_emep <- function(speed, veh_type, euro,  pollutant, fuel = "D", tech = "SCR", 
                            slope = 0.0, load = 0.5, fcorr = 1, as_list = TRUE){
+  call <- rlang::current_env()  # header for conditions raised inside closures
   
   # speed = gpsLine$speed
   # veh_type = "Ubus Std 15 - 18 t"
@@ -90,62 +101,88 @@ ef_europe_emep <- function(speed, veh_type, euro,  pollutant, fuel = "D", tech =
   
   # check inputs ----
   # speed
-  checkmate::assert_vector(speed,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_numeric(speed,lower = 1,upper = 130)
-  checkmate::assert_class(speed,"units")
-  if(units(speed)$numerator != "km" | units(speed)$denominator != "h"){
-    stop("Invalid 'speed' units: 'speed' needs to be in 'km/h' units.")
+  assert_vector(speed,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_numeric(speed,lower = 1,upper = 130)
+  assert_class(speed,"units")
+  if(!has_units(speed, "km h-1")){
+    cli::cli_abort(c("{.arg speed} must be in {.val km/h}."
+                     , "x" = "It has units {.val {units::deparse_unit(speed)}}.")
+                   , class = "gtfs2emis_error")
   }
   # vehicle type
-  checkmate::assert_vector(veh_type,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_character(veh_type,any.missing = FALSE,min.len = 1)
-  for(i in veh_type) checkmate::assert_choice(i,unique(temp_ef$Segment),null.ok = FALSE)
+  assert_vector(veh_type,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_character(veh_type,any.missing = FALSE,min.len = 1)
+  for(i in veh_type) assert_choice(i,unique(temp_ef$Segment),null.ok = FALSE, .var.name = "veh_type")
   # euro
-  checkmate::assert_vector(euro,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_character(euro,any.missing = FALSE,min.len = 1)
-  for(i in euro) checkmate::assert_choice(i,unique(temp_ef$Euro),null.ok = FALSE)
+  assert_vector(euro,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_character(euro,any.missing = FALSE,min.len = 1)
+  for(i in euro) assert_choice(i,unique(temp_ef$Euro),null.ok = FALSE, .var.name = "euro")
   # fuel
-  checkmate::assert_vector(fuel,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_character(fuel,any.missing = FALSE,min.len = 1)
-  for(i in fuel) checkmate::assert_choice(i,unique(temp_ef$Fuel),null.ok = FALSE)
+  assert_vector(fuel,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_character(fuel,any.missing = FALSE,min.len = 1)
+  for(i in fuel) assert_choice(i,unique(temp_ef$Fuel),null.ok = FALSE, .var.name = "fuel")
   # pollutant
-  checkmate::assert_vector(pollutant,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_character(pollutant,any.missing = FALSE,min.len = 1)
-  for(i in pollutant) checkmate::assert_choice(i,unique(temp_ef$Pol),null.ok = FALSE)
+  assert_vector(pollutant,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_character(pollutant,any.missing = FALSE,min.len = 1)
+  # SPN23 is a particle number per kWh, not a g/km factor
+  for(i in pollutant) assert_choice(i,setdiff(unique(temp_ef$Pol), "SPN23 [#/kWh]")
+                                    ,null.ok = FALSE, .var.name = "pollutant")
   # technology
-  checkmate::assert_vector(tech,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_character(tech,any.missing = FALSE,min.len = 1)
-  for(i in tech) checkmate::assert_choice(i,unique(temp_ef$Technology),null.ok = FALSE)
+  assert_vector(tech,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_character(tech,any.missing = FALSE,min.len = 1)
+  for(i in tech) assert_choice(i,unique(temp_ef$Technology),null.ok = FALSE, .var.name = "tech")
   # as_list
-  checkmate::assert_logical(as_list, any.missing = FALSE) 
+  assert_logical(as_list, any.missing = FALSE) 
+  # slope and load (only the grid of the EMEP/EEA database)
+  assert_numeric(slope, any.missing = FALSE, min.len = 1)
+  assert_numeric(load, any.missing = FALSE, min.len = 1)
+  slope <- round(slope, 2)
+  assert_subset(slope, c(-0.06, -0.04, -0.02, 0, 0.02, 0.04, 0.06))
+  assert_subset(load, c(0, 0.5, 1))
   
   # speed----
   
   speed <- round(as.numeric(speed))
-  tmpSpeed <- unique(speed)
   
   # check lengths----
   
-  if(length(euro) != length(veh_type) && length(veh_type) == 1){
-    veh_type <- rep(veh_type,length(euro))
+  # veh_type, euro, fuel, tech and fcorr: length 1 or one common length
+  assert_numeric(fcorr, any.missing = FALSE, lower = 0, min.len = 1)
+  n_veh <- max(lengths(list(veh_type, euro, fuel, tech)))
+  recycle_veh <- function(x, arg){
+    if(length(x) == 1) return(rep(x, n_veh))
+    if(length(x) != n_veh){
+      cli::cli_abort(c("{.arg {arg}} must have length 1 or {n_veh}, the number of vehicles."
+                       , "x" = "It has length {length(x)}."
+                       , "i" = paste0("{.arg veh_type}, {.arg euro}, {.arg fuel}, {.arg tech} "
+                                      , "and {.arg fcorr} describe the same vehicles."))
+                     , class = "gtfs2emis_error", call = call)
+    }
+    return(x)
   }
-  if(length(euro) != length(tech) && length(tech) == 1){
-    tech <- rep(tech,length(euro))
-  }
-  if(length(euro) != length(fuel) && length(fuel) == 1){
-    fuel <- rep(fuel,length(euro))
-  }
-  if(length(fcorr) == 1)  fcorr <- rep(fcorr,length(euro))
+  veh_type <- recycle_veh(veh_type, "veh_type")
+  euro <- recycle_veh(euro, "euro")
+  fuel <- recycle_veh(fuel, "fuel")
+  tech <- recycle_veh(tech, "tech")
+  fcorr <- recycle_veh(fcorr, "fcorr")
   if(length(slope) == 1)  slope <- rep(slope,length(speed))
   if(length(load)  == 1)  load  <- rep(load,length(speed))
-  if(length(fcorr) == 1)  fcorr <- rep(fcorr,length(euro))
   
   if(length(slope) > 1 & (length(slope) != length(speed)) ){
-    stop("Invalid lengths: 'slope' and 'speed' arguments need to have the same length.")
+    cli::cli_abort("{.arg slope} and {.arg speed} must have the same length."
+                   , class = "gtfs2emis_error")
   }
   if(length(load) > 1 & (length(load) != length(speed)) ){
-    stop("Invalid lengths: 'load' and 'speed' arguments need to have the same length.")
+    cli::cli_abort("{.arg load} and {.arg speed} must have the same length."
+                   , class = "gtfs2emis_error")
   }
+  
+  # the EF depends only on (slope, load, rounded speed): compute it once per
+  # unique combination (in order of first appearance), then expand with 'grp'
+  # (build 'ef_key' outside u[...]: inside it, 'speed' would be u's column)
+  ef_key <- data.table::data.table(Slope = slope, Load = load, speed = speed)
+  u <- unique(ef_key)
+  grp <- u[ef_key, on = c("Slope", "Load", "speed"), which = TRUE]
   
   # polynomial expression----
   
@@ -182,168 +219,131 @@ ef_europe_emep <- function(speed, veh_type, euro,  pollutant, fuel = "D", tech =
       #message(sprintf("i=%s, j=%s",i,j))
       # condition for missing technologies
       
-      if(euro[j] %in%  c("Conventional","I","II","III") &  tech[j] != "-"){
-        message(paste0("'",pollutant[i],"' Emission factor not found for '", tech[j] 
-                       ,"' Technology and Euro '", euro[j]
-                       ,"'.\n The package assumes missing Technology entry. Please check "
-                       ,"`data(ef_europe_emep_db)` for available data."))
+      if(euro[j] %in%  c("Conventional","I","II","III","EEV","PRE") &  tech[j] != "-"){
+        cli::cli_inform(c(paste0("{.val {pollutant[i]}} emission factor not found for technology "
+                                 , "{.val {tech[j]}} and Euro {.val {euro[j]}}.")
+                        , "i" = paste0("The package assumes missing Technology entry. Check "
+                                       , "{.code data(ef_europe_emep_db)} for available data.")))
         tech[j] = "-"
       }
       # FC / CO2 with tech
       if((euro[j] %in%  c("V","VI")) && (pollutant[i] %in% c("FC","CO2")) & 
          tech[j] == "-"){
-        message(paste0("'",pollutant[i],"' Emission factor not found for '", tech[j] 
-                       ,"' Technology and Euro '", euro[j]
-                       ,"'.\n The package assumed 'SCR' Technology entry. Please check "
-                       ,"`data(ef_europe_emep_db)` for available data."))
+        cli::cli_inform(c(paste0("{.val {pollutant[i]}} emission factor not found for technology "
+                                 , "{.val {tech[j]}} and Euro {.val {euro[j]}}.")
+                        , "i" = paste0("The package assumed 'SCR' Technology entry. Check "
+                                       , "{.code data(ef_europe_emep_db)} for available data.")))
         tech[j] = "SCR"
       }
       # FC / CO2 without tech
       if(!(euro[j] %in%  c("V","VI")) && (pollutant[i] %in% c("FC","CO2")) & 
          tech[j] != "-"){
-        message(paste0("'",pollutant[i],"' Emission factor not found for '", tech[j] 
-                       ,"' Technology and Euro '", euro[j]
-                       ,"'.\n The package assumes missing Technology entry. Please check "
-                       ,"`data(ef_europe_emep_db)` for available data."))
+        cli::cli_inform(c(paste0("{.val {pollutant[i]}} emission factor not found for technology "
+                                 , "{.val {tech[j]}} and Euro {.val {euro[j]}}.")
+                        , "i" = paste0("The package assumes missing Technology entry. Check "
+                                       , "{.code data(ef_europe_emep_db)} for available data.")))
         tech[j] = "-"
       }
       # FC / CO2 with tech
       if((euro[j] %in%  c("V","VI")) && (pollutant[i] %in% c("FC","CO2")) & 
          (tech[j] %in% c("-","DPF+SCR"))){
-        message(paste0("'",pollutant[i],"' Emission factor not found for '", tech[j] 
-                       ,"' Technology and Euro '", euro[j]
-                       ,"'.\n The package assumed 'SCR' Technology entry. Please check "
-                       ,"`data(ef_europe_emep_db)` for available data."))
+        cli::cli_inform(c(paste0("{.val {pollutant[i]}} emission factor not found for technology "
+                                 , "{.val {tech[j]}} and Euro {.val {euro[j]}}.")
+                        , "i" = paste0("The package assumed 'SCR' Technology entry. Check "
+                                       , "{.code data(ef_europe_emep_db)} for available data.")))
         tech[j] = "SCR"
       }
       # EURO VI
       if((euro[j] %in%  c("VI")) && !(pollutant[i] %in% c("CO2","FC")) & tech[j] != "DPF+SCR"){
-        message(paste0("'",pollutant[i],"' Emission factor not found for '", tech[j] 
-                       ,"' Technology and Euro '", euro[j]
-                       ,"'.\n The package assumed 'DPF+SCR' Technology entry. Please check "
-                       ,"`data(ef_europe_emep_db)` for available data."))
+        cli::cli_inform(c(paste0("{.val {pollutant[i]}} emission factor not found for technology "
+                                 , "{.val {tech[j]}} and Euro {.val {euro[j]}}.")
+                        , "i" = paste0("The package assumed 'DPF+SCR' Technology entry. Check "
+                                       , "{.code data(ef_europe_emep_db)} for available data.")))
         tech[j] = "DPF+SCR"
       }
       
-      # fix load and slope
+      # select EF rows and match them to slope and load
       
-      if(length(unique(slope)) > 1 | length(unique(load)) > 1){
-        #slope_input <- slope 
-        temp_ef3 <- lapply(seq_along(slope),function(k){ # k = 1
-          as.data.frame(temp_ef)[ temp_ef$Pol %in% pollutant[i] &  
-                                    temp_ef$Fuel %in% fuel[j] & 
-                                    temp_ef$Segment %in% veh_type[j] & 
-                                    temp_ef$Technology %in% tech[j] &
-                                    temp_ef$Euro %in% euro[j] & 
-                                    temp_ef$Slope == slope[k] & 
-                                    temp_ef$Load == load[k], ]
-        }) 
-        temp_ef3 <- data.table::rbindlist(temp_ef3)
-        
+      temp_ef3 <- temp_ef[Pol == pollutant[i] & Fuel == fuel[j] & 
+                            Segment == veh_type[j] & Technology == tech[j] &
+                            Euro == euro[j], ]
+      fallback <- FALSE
+      if(nrow(temp_ef3) == 1){
+        # tabulated at a single slope / load only (e.g. CH4, NH3, N2O); in
+        # ef_europe_emep_db all such rows are at slope 0 / load 0.5
+        fallback <- any(u$Slope != temp_ef3$Slope | u$Load != temp_ef3$Load)
+        temp_ef3 <- temp_ef3[rep(1L, nrow(u))]
       }else{
-        temp_ef3 <- temp_ef[ Pol %in% pollutant[i] &  
-                               Fuel %in% fuel[j] & 
-                               Segment %in% veh_type[j] & 
-                               Technology %in% tech[j] &
-                               Euro %in% euro[j] & 
-                               Slope == slope[1] & 
-                               Load == load[1], ]
+        temp_ef3 <- temp_ef3[data.table::data.table(Slope = u$Slope, Load = u$Load)
+                             , on = c("Slope", "Load")]
       }
       
       #
       # no EF case
       #
       
-      if(nrow(temp_ef3) == 0){
-        erro_msg <- paste0("No available emission factor for the following combination of parameters:\n\n",
-                           "ef_europe_emep_db[Pol %in% '",pollutant[i],
-                           "' &\n Fuel %in% '",fuel[j],
-                           "' &\n Segment %in% '",veh_type[j],
-                           "' &\n Technology %in% '",tech[j],
-                           "' &\n Euro %in% '",euro[j],
-                           "' &\n Slope == ",slope[1],
-                           " &\n Load == ",load[1],", ]",
-                           "\n\n Please check `data(ef_europe_emep_db)` for available data.")
-        stop(erro_msg)
+      if(nrow(temp_ef3) != nrow(u) || anyNA(temp_ef3$Function_ID)){
+        pairs <- data.table::data.table(Slope = u$Slope, Load = u$Load)
+        if(nrow(temp_ef3) == nrow(u)) pairs <- pairs[is.na(temp_ef3$Function_ID)]
+        pairs <- unique(pairs)
+        cli::cli_abort(c("No available emission factor for this combination of parameters:"
+                         , "*" = "Pol: {.val {pollutant[i]}}"
+                         , "*" = "Fuel: {.val {fuel[j]}}"
+                         , "*" = "Segment: {.val {veh_type[j]}}"
+                         , "*" = "Technology: {.val {tech[j]}}"
+                         , "*" = "Euro: {.val {euro[j]}}"
+                         , "*" = "Slope: {.val {pairs$Slope}}"
+                         , "*" = "Load: {.val {pairs$Load}}"
+                         , "i" = "Check {.code data(ef_europe_emep_db)} for available data.")
+                       , class = c("gtfs2emis_missing_ef", "gtfs2emis_error")
+                       , call = call)
       }
-      
-      
       
       #
       # Ef estimates
       #
-      if(length(unique(slope)) > 1 | length(unique(load)) > 1){
-        
-        data_speed <- lapply(seq_along(slope),function(k){ # k =1
-          
-          # select slope specific
-          temp_ef4 <- as.data.frame(temp_ef3)[temp_ef3$Slope == slope[k] & 
-                                                temp_ef3$Load == load[k], ]
-          
-          # fix speed
-          tmpSpeedPol <- speed[k]
-          tmpSpeedPol[tmpSpeedPol < temp_ef4$Vmin] <- temp_ef4$Vmin
-          tmpSpeedPol[tmpSpeedPol > temp_ef4$Vmax] <- temp_ef4$Vmax
-          
-          tmp_eq <- eq_num(Alpha = temp_ef4$Alpha
-                           , Beta = temp_ef4$Beta
-                           , Gamma = temp_ef4$Gamma
-                           , Delta = temp_ef4$Delta
-                           , Epsilon = temp_ef4$Epsilon
-                           , Zita = temp_ef4$Zita
-                           , Hta = temp_ef4$Hta
-                           , RF = temp_ef4$RF
-                           , Speed = tmpSpeedPol
-                           , Function_ID = temp_ef4$Function_ID
-                           , k = temp_ef4$k
-                           , fcorr = fcorr[j])
-          
-          eq_output <- data.table::data.table("ef" = tmp_eq, "tmpSpeed" = tmpSpeedPol)
-          
-          return(eq_output)
-          
-        }) 
-        eq_output <- data.table::rbindlist(data_speed)
-        eq_output <- eq_output$ef
       
-        }else{
-        
-        # fix speed
-        tmpSpeedPol <- tmpSpeed
-        tmpSpeedPol[tmpSpeedPol < temp_ef3$Vmin] <- temp_ef3$Vmin
-        tmpSpeedPol[tmpSpeedPol > temp_ef3$Vmax] <- temp_ef3$Vmax
-        
-        tmp_eq <- eq_num(Alpha = temp_ef3$Alpha
-                         , Beta = temp_ef3$Beta
-                         , Gamma = temp_ef3$Gamma
-                         , Delta = temp_ef3$Delta
-                         , Epsilon = temp_ef3$Epsilon
-                         , Zita = temp_ef3$Zita
-                         , Hta = temp_ef3$Hta
-                         , RF = temp_ef3$RF
-                         , Speed = tmpSpeedPol
-                         , Function_ID = temp_ef3$Function_ID
-                         , k = temp_ef3$k
-                         , fcorr = fcorr[j])
-        
-        data_speed <- data.table::data.table("ef" = tmp_eq, "tmpSpeed" = tmpSpeed)
-        
-        # expands speed---
-        
-        data.table::setkey(data_speed,tmpSpeed)
-        eq_output <- data_speed[data.table::data.table(speed)]$ef
-        
+      # speeds outside the validity range of each row are set to its limits
+      tmpSpeedPol <- pmin(pmax(u$speed, temp_ef3$Vmin), temp_ef3$Vmax)
+      eq_output <- numeric(nrow(u))
+      # Function_ID (and Vmin/Vmax) can differ between slopes
+      for(f in unique(temp_ef3$Function_ID)){
+        r <- temp_ef3$Function_ID == f
+        eq_output[r] <- eq_num(Alpha = temp_ef3$Alpha[r]
+                               , Beta = temp_ef3$Beta[r]
+                               , Gamma = temp_ef3$Gamma[r]
+                               , Delta = temp_ef3$Delta[r]
+                               , Epsilon = temp_ef3$Epsilon[r]
+                               , Zita = temp_ef3$Zita[r]
+                               , Hta = temp_ef3$Hta[r]
+                               , RF = temp_ef3$RF[r]
+                               , Speed = tmpSpeedPol[r]
+                               , Function_ID = f
+                               , k = temp_ef3$k[r]
+                               , fcorr = fcorr[j])
       }
 
-      return(eq_output)
+      return(list(ef = eq_output[grp], fallback = fallback))
     })
+    
+    if(any(vapply(temp_ef2, `[[`, logical(1), "fallback"))){
+      cli::cli_inform(c(paste0("{.val {pollutant[i]}} emission factors for some vehicles are "
+                               , "available only at slope 0 and load 0.5.")
+                        , "i" = "That value is used for every requested slope and load."))
+    }
+    temp_ef2 <- lapply(temp_ef2, `[[`, "ef")
     
     #
     # do not aggregate EF
     #
     
     temp_ef3 <- do.call(cbind, temp_ef2) 
-    temp_ef3 <- units::set_units(temp_ef3,'g/km') 
+    # EC is energy consumption (MJ/km); units must be literal strings here
+    if(pollutant[i] == "EC"){
+      temp_ef3 <- units::set_units(temp_ef3, "MJ/km")
+    }else{
+      temp_ef3 <- units::set_units(temp_ef3, "g/km")
+    }
     temp_ef3 <- data.table::as.data.table(temp_ef3)
     
     names(temp_ef3) <- sprintf("%s_Euro_%s",pollutant[i],rep(euro))

@@ -11,7 +11,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 
 
-<meta name="date" content="2026-02-12" />
+<meta name="date" content="2026-12-07" />
 
 <title>Exploring Non-Exhaust Emission Factors</title>
 
@@ -339,19 +339,20 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 <h1 class="title toc-ignore">Exploring Non-Exhaust Emission Factors</h1>
-<h4 class="date">2026-02-12</h4>
+<h4 class="date">2026-12-07</h4>
 
 
 
-<p>When assessing vehicle emissions inventories for particles, one
-relevant step is taking into account the non-exhaust processes, such as
-tire, brake and road wear. The <code>gtfs2emis</code> incorporates the
-non-exhaust emissions methods from <a href="https://www.eea.europa.eu//publications/emep-eea-guidebook-2019">EMEP-EEA</a>.</p>
-<p>The following equation is employed to evaluate emissions originating
-from tire and brake wear</p>
+<p>Vehicles also emit particles from processes other than combustion:
+tyre, brake and road surface wear. An emissions inventory for
+particulate matter should include them. <code>gtfs2emis</code>
+implements the non-exhaust methods of the <a href="https://www.eea.europa.eu//publications/emep-eea-guidebook-2019">EMEP/EEA
+guidebook</a> in <code>emi_europe_emep_wear()</code>.</p>
+<p>Tyre and brake wear emissions are computed as:</p>
 <p><span class="math display">\[
-TE_i = dist \times EF_{tsp}(j) \times mf_s(i) \times SC(speed)
-\]</span> where:</p>
+TE(i) = dist \times EF_{tsp}(j) \times mf_s(i) \times SC(speed)
+\]</span></p>
+<p>where:</p>
 <ul>
 <li><span class="math inline">\(TE(i)\)</span> = total emissions of
 pollutant <span class="math inline">\(i\)</span> (g),</li>
@@ -364,38 +365,38 @@ that can be attributed to pollutant <span class="math inline">\(i\)</span>,</li>
 <li><span class="math inline">\(SC(speed)\)</span> = correction factor
 for a mean vehicle travelling at a given speed (-).</li>
 </ul>
-<div id="tire" class="section level2">
-<h2>Tire</h2>
-<p>In the case of heavy-duty vehicles, the emission factor needs the
-incorporation of vehicle size, as determined by the number of axles, and
-load. These parameters are introduced into the equation as follows:</p>
-<p><span class="math display">\[EFTSP^{hdv}_{tire} = 0.5 \times N_{axle}
-\times LCF_{tire} \times EFTSP^{pc}_{tire}\]</span></p>
+<div id="tyre" class="section level2">
+<h2>Tyre</h2>
+<p>For heavy-duty vehicles such as buses, the tyre-wear emission factor
+accounts for vehicle size (number of axles) and load:</p>
+<p><span class="math display">\[EFTSP^{hdv}_{tyre} = 0.5 \times N_{axle}
+\times LCF_{tyre} \times EFTSP^{pc}_{tyre}\]</span></p>
 <p>where:</p>
 <ul>
-<li><span class="math inline">\(EFTSP^{hdv}_{tire}\)</span> = TSP
-emission factor for tire wear from heavy-duty vehicles (g/km),</li>
+<li><span class="math inline">\(EFTSP^{hdv}_{tyre}\)</span> = TSP
+emission factor for tyre wear from heavy-duty vehicles (g/km),</li>
 <li><span class="math inline">\(N_{axle}\)</span> = number of vehicle
 axles (-),</li>
-<li><span class="math inline">\(LCF_{tire}\)</span> = a load correction
-factor for tire wear (-),</li>
-<li><span class="math inline">\(EFTSP^{pc}_{tire}\)</span> = TSP
-emission factor for tire wear from passenger car vehicles (g/km).</li>
+<li><span class="math inline">\(LCF_{tyre}\)</span> = a load correction
+factor for tyre wear (-),</li>
+<li><span class="math inline">\(EFTSP^{pc}_{tyre}\)</span> = TSP
+emission factor for tyre wear from passenger car vehicles, 0.0107
+g/km.</li>
 </ul>
-<p>and <span class="math display">\[LCF_{tire} = 1.41 + (1.38 \times
+<p>and <span class="math display">\[LCF_{tyre} = 1.41 + (1.38 \times
 LF)\]</span></p>
 <p>where:</p>
 <ul>
 <li><span class="math inline">\(LF\)</span> = load factor (-), ranging
 from 0 for an empty bus to 1 for a fully laden one.</li>
 </ul>
-<p>The function considers the following look-up table for number of
-vehicle axes:</p>
+<p>The function uses the following number of axles for each vehicle
+class:</p>
 <table>
 <thead>
 <tr class="header">
 <th>vehicle class (j)</th>
-<th>number of axes</th>
+<th>number of axles</th>
 </tr>
 </thead>
 <tbody>
@@ -421,7 +422,7 @@ vehicle axes:</p>
 </tr>
 </tbody>
 </table>
-<p>The size distribution of tire wear particles are given by:</p>
+<p>The size distribution of tyre wear particles is:</p>
 <table>
 <thead>
 <tr class="header">
@@ -454,51 +455,53 @@ vehicle axes:</p>
 </table>
 <p>Finally, the speed correction is:</p>
 <ul>
-<li><span class="math inline">\(SC_{tire}(speed) = 1.39\)</span>, when
-<span class="math inline">\(speed &lt; 40 km/h\)</span>;</li>
-<li><span class="math inline">\(SC_{tire}(speed) = -0.00974 \times speed
-+ 1.78\)</span>, when <span class="math inline">\(40 &lt;= speed &lt;=
-90 km/h\)</span>;</li>
-<li><span class="math inline">\(SC_{tire}(speed) = 0.902\)</span>, when
-<span class="math inline">\(speed &gt; 90 km/h\)</span>.</li>
+<li><span class="math inline">\(SC_{tyre}(speed) = 1.39\)</span>, when
+<span class="math inline">\(speed &lt; 40\)</span> km/h;</li>
+<li><span class="math inline">\(SC_{tyre}(speed) = -0.00974 \times speed
++ 1.78\)</span>, when <span class="math inline">\(40 \le speed \le
+90\)</span> km/h;</li>
+<li><span class="math inline">\(SC_{tyre}(speed) = 0.902\)</span>, when
+<span class="math inline">\(speed &gt; 90\)</span> km/h.</li>
 </ul>
+<p>In <code>emi_europe_emep_wear()</code>, this process is selected with
+<code>process = &quot;tyre&quot;</code>:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(gtfs2emis)</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">1</span>,<span class="st">&quot;km&quot;</span>),</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>                              <span class="at">speed =</span>  units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">30</span>,<span class="st">&quot;km/h&quot;</span>),</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>                              <span class="at">pollutant =</span> <span class="fu">c</span>(<span class="st">&quot;PM10&quot;</span>,<span class="st">&quot;TSP&quot;</span>,<span class="st">&quot;PM2.5&quot;</span>),</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>                              <span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>                              <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>                              <span class="at">load =</span> <span class="fl">0.5</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>                              <span class="at">process =</span> <span class="fu">c</span>(<span class="st">&quot;tyre&quot;</span>),</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>                              <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co">#&gt; $pollutant</span></span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; [1] &quot;PM10&quot;  &quot;TSP&quot;   &quot;PM2.5&quot;</span></span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co">#&gt; $veh_type</span></span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Ubus Std 15 - 18 t&quot;</span></span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt; $fleet_composition</span></span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="co">#&gt; $speed</span></span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co">#&gt; 30 [km/h]</span></span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="co">#&gt; $dist</span></span>
-<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="co">#&gt; 1 [km]</span></span>
-<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co">#&gt; $emi</span></span>
-<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a><span class="co">#&gt;    PM10_tyre_veh_1 TSP_tyre_veh_1 PM2.5_tyre_veh_1</span></span>
-<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="co">#&gt;            &lt;units&gt;        &lt;units&gt;          &lt;units&gt;</span></span>
-<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a><span class="co">#&gt; 1:  0.01873998 [g]  0.0312333 [g]   0.01311799 [g]</span></span>
-<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a><span class="co">#&gt; $process</span></span>
-<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a><span class="co">#&gt; [1] &quot;tyre&quot;</span></span></code></pre></div>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">1</span>, <span class="st">&quot;km&quot;</span>),</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>                     <span class="at">speed =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">30</span>, <span class="st">&quot;km/h&quot;</span>),</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>                     <span class="at">pollutant =</span> <span class="fu">c</span>(<span class="st">&quot;PM10&quot;</span>, <span class="st">&quot;TSP&quot;</span>, <span class="st">&quot;PM2.5&quot;</span>),</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>                     <span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>                     <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>                     <span class="at">load =</span> <span class="fl">0.5</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>                     <span class="at">process =</span> <span class="st">&quot;tyre&quot;</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>                     <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; $pollutant</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co">#&gt; [1] &quot;PM10&quot;  &quot;TSP&quot;   &quot;PM2.5&quot;</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt; $veh_type</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Ubus Std 15 - 18 t&quot;</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt; $fleet_composition</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co">#&gt; $speed</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co">#&gt; 30 [km/h]</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="co">#&gt; $dist</span></span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="co">#&gt; 1 [km]</span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a><span class="co">#&gt; $emi</span></span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="co">#&gt;    PM10_tyre_veh_1 TSP_tyre_veh_1 PM2.5_tyre_veh_1</span></span>
+<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a><span class="co">#&gt;            &lt;units&gt;        &lt;units&gt;          &lt;units&gt;</span></span>
+<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a><span class="co">#&gt; 1:  0.01873998 [g]  0.0312333 [g]   0.01311799 [g]</span></span>
+<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a><span class="co">#&gt; $process</span></span>
+<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a><span class="co">#&gt; [1] &quot;tyre&quot;</span></span></code></pre></div>
 </div>
 <div id="brake" class="section level2">
 <h2>Brake</h2>
-<p>The heavy-duty vehicle emission factor is derived by modifying the
-passenger car emission factor to conform to experimental data obtained
-from heavy-duty vehicles.</p>
+<p>The heavy-duty vehicle emission factor is the passenger car factor,
+adjusted to match measurements from heavy-duty vehicles:</p>
 <p><span class="math display">\[EFTSP^{hdv}_{brake} = 1.956 \times
 LCF_{brake} \times EFTSP^{pc}_{brake}\]</span></p>
 <p>where:</p>
@@ -508,7 +511,7 @@ heavy-duty vehicle emission factor for TSP,</li>
 <li><span class="math inline">\(LCF_{brake}\)</span> = load correction
 factor for brake wear,</li>
 <li><span class="math inline">\(EFTSP^{pc}_{brake}\)</span> = passenger
-car emission factor for TSP.</li>
+car emission factor for TSP, 0.0122 g/km.</li>
 </ul>
 <p><span class="math display">\[LCF_{brake} = 1 + (0.79 \times
 LF),\]</span></p>
@@ -517,7 +520,7 @@ LF),\]</span></p>
 <li><span class="math inline">\(LF\)</span> = load factor (-), ranging
 from 0 for an empty bus to 1 for a fully laden one.</li>
 </ul>
-<p>The size distribution of brake wear particles are given by:</p>
+<p>The size distribution of brake wear particles is:</p>
 <table>
 <thead>
 <tr class="header">
@@ -551,21 +554,21 @@ from 0 for an empty bus to 1 for a fully laden one.</li>
 <p>Finally, the speed correction is:</p>
 <ul>
 <li><span class="math inline">\(SC_{brake}(speed) = 1.67\)</span>, when
-<span class="math inline">\(speed &lt; 40 km/h\)</span>;</li>
+<span class="math inline">\(speed &lt; 40\)</span> km/h;</li>
 <li><span class="math inline">\(SC_{brake}(speed) = -0.0270 \times speed
-+ 2.75\)</span>, when <span class="math inline">\(40 &lt;= speed &lt;=
-95 km/h\)</span>;</li>
++ 2.75\)</span>, when <span class="math inline">\(40 \le speed \le
+95\)</span> km/h;</li>
 <li><span class="math inline">\(SC_{brake}(speed) = 0.185\)</span>, when
-<span class="math inline">\(speed &gt; 95 km/h\)</span>.</li>
+<span class="math inline">\(speed &gt; 95\)</span> km/h.</li>
 </ul>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">1</span>,<span class="st">&quot;km&quot;</span>),</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>                              <span class="at">speed =</span>  units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">30</span>,<span class="st">&quot;km/h&quot;</span>),</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>                              <span class="at">pollutant =</span> <span class="fu">c</span>(<span class="st">&quot;PM10&quot;</span>,<span class="st">&quot;TSP&quot;</span>,<span class="st">&quot;PM2.5&quot;</span>),</span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>                              <span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>                              <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>                              <span class="at">load =</span> <span class="fl">0.5</span>,</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>                              <span class="at">process =</span> <span class="fu">c</span>(<span class="st">&quot;brake&quot;</span>),</span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>                              <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">1</span>, <span class="st">&quot;km&quot;</span>),</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>                     <span class="at">speed =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">30</span>, <span class="st">&quot;km/h&quot;</span>),</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>                     <span class="at">pollutant =</span> <span class="fu">c</span>(<span class="st">&quot;PM10&quot;</span>, <span class="st">&quot;TSP&quot;</span>, <span class="st">&quot;PM2.5&quot;</span>),</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>                     <span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>                     <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>                     <span class="at">load =</span> <span class="fl">0.5</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>                     <span class="at">process =</span> <span class="st">&quot;brake&quot;</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>                     <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt; $pollutant</span></span>
 <span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot;PM10&quot;  &quot;TSP&quot;   &quot;PM2.5&quot;</span></span>
 <span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
@@ -584,14 +587,14 @@ from 0 for an empty bus to 1 for a fully laden one.</li>
 <span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt; $emi</span></span>
 <span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="co">#&gt;    PM10_brake_veh_1 TSP_brake_veh_1 PM2.5_brake_veh_1</span></span>
 <span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt;             &lt;units&gt;         &lt;units&gt;           &lt;units&gt;</span></span>
-<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt; 1:   0.03349245 [g]  0.03417597 [g]    0.01332863 [g]</span></span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt; 1:   0.05448105 [g]   0.0555929 [g]    0.02168123 [g]</span></span>
 <span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="co">#&gt; $process</span></span>
 <span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a><span class="co">#&gt; [1] &quot;brake&quot;</span></span></code></pre></div>
 </div>
 <div id="road-wear" class="section level2">
 <h2>Road Wear</h2>
-<p>Emissions are calculated according to the equation:</p>
+<p>Road wear emissions do not depend on speed:</p>
 <p><span class="math display">\[TE(i) = dist \times EF^{road}_{tsp}(j)
 \times mf_{road}\]</span></p>
 <p>where:</p>
@@ -605,8 +608,7 @@ emission factor from road wear for vehicles j (0.0760 g/km),</li>
 <li><span class="math inline">\(mf_{road}\)</span> = mass fraction of
 TSP that can be attributed to particle size class i (-).</li>
 </ul>
-<p>The following table shows the size distribution of road surface wear
-particles</p>
+<p>The size distribution of road surface wear particles is:</p>
 <table>
 <thead>
 <tr class="header">
@@ -629,14 +631,14 @@ particles</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">1</span>,<span class="st">&quot;km&quot;</span>),</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>                              <span class="at">speed =</span>  units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">30</span>,<span class="st">&quot;km/h&quot;</span>),</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>                              <span class="at">pollutant =</span> <span class="fu">c</span>(<span class="st">&quot;PM10&quot;</span>,<span class="st">&quot;TSP&quot;</span>,<span class="st">&quot;PM2.5&quot;</span>),</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                              <span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>                              <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>                              <span class="at">load =</span> <span class="fl">0.5</span>,</span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>                              <span class="at">process =</span> <span class="fu">c</span>(<span class="st">&quot;road&quot;</span>),</span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>                              <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">1</span>, <span class="st">&quot;km&quot;</span>),</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>                     <span class="at">speed =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">30</span>, <span class="st">&quot;km/h&quot;</span>),</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>                     <span class="at">pollutant =</span> <span class="fu">c</span>(<span class="st">&quot;PM10&quot;</span>, <span class="st">&quot;TSP&quot;</span>, <span class="st">&quot;PM2.5&quot;</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                     <span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>                     <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>                     <span class="at">load =</span> <span class="fl">0.5</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>                     <span class="at">process =</span> <span class="st">&quot;road&quot;</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>                     <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; $pollutant</span></span>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot;PM10&quot;  &quot;TSP&quot;   &quot;PM2.5&quot;</span></span>
 <span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
@@ -661,134 +663,140 @@ particles</p>
 <span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="co">#&gt; [1] &quot;road&quot;</span></span></code></pre></div>
 </div>
 <div id="viewing-emissions" class="section level2">
-<h2>Viewing Emissions</h2>
-<p>Users can also use one single function to apply for more than one
-process (e.g. tire, brake and road), as shown below.</p>
+<h2>Viewing emissions</h2>
+<p>A single call can estimate several processes at once. Here we compute
+tyre, brake and road wear emissions over 1 km at speeds from 1 to 100
+km/h:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">library</span>(units)</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>emis_list <span class="ot">&lt;-</span> <span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="fu">rep</span>(<span class="dv">1</span>,<span class="dv">100</span>),<span class="st">&quot;km&quot;</span>),</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                     <span class="at">speed =</span>  units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">100</span>,<span class="st">&quot;km/h&quot;</span>),</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>                     <span class="at">pollutant =</span> <span class="fu">c</span>(<span class="st">&quot;PM10&quot;</span>,<span class="st">&quot;TSP&quot;</span>,<span class="st">&quot;PM2.5&quot;</span>),</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>                     <span class="at">veh_type =</span> <span class="fu">c</span>(<span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>),</span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>                     <span class="at">fleet_composition =</span> <span class="fu">c</span>(<span class="dv">1</span>),</span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>                     <span class="at">load =</span> <span class="fl">0.5</span>,</span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>                     <span class="at">process =</span> <span class="fu">c</span>(<span class="st">&quot;brake&quot;</span>,<span class="st">&quot;tyre&quot;</span>,<span class="st">&quot;road&quot;</span>),</span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>                     <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>ef_dt <span class="ot">&lt;-</span> gtfs2emis<span class="sc">::</span><span class="fu">emis_to_dt</span>(emis_list,<span class="at">emi_vars =</span> <span class="st">&quot;emi&quot;</span></span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>                               ,<span class="at">segment_vars =</span> <span class="st">&quot;speed&quot;</span>)</span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="fu">ggplot</span>(ef_dt)<span class="sc">+</span></span>
-<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">as.numeric</span>(speed),<span class="at">y =</span> <span class="fu">as.numeric</span>(emi),<span class="at">color =</span> pollutant))<span class="sc">+</span></span>
-<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="at">facets =</span> <span class="fu">vars</span>(process))<span class="sc">+</span></span>
-<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Speed (km/h)&quot;</span>,<span class="at">y =</span> <span class="st">&quot;Emissions (g)&quot;</span>)<span class="sc">+</span></span>
-<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div>
-<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
-<p>When using the <code>transport_model()</code> output, users can also
-visualize both hot-exhaust and non-exhaust emissions taking few more
-steps. This can be done in three main stages: a) Preparing the data, b)
-Creating spatial grid; c) Generating spatial and temporal
-visualizations.</p>
-<div id="a-preparing-the-data" class="section level3">
-<h3>a) Preparing the data</h3>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>emis_list <span class="ot">&lt;-</span> <span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="fu">rep</span>(<span class="dv">1</span>, <span class="dv">100</span>), <span class="st">&quot;km&quot;</span>),</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                                  <span class="at">speed =</span> units<span class="sc">::</span><span class="fu">set_units</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">100</span>, <span class="st">&quot;km/h&quot;</span>),</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>                                  <span class="at">pollutant =</span> <span class="fu">c</span>(<span class="st">&quot;PM10&quot;</span>, <span class="st">&quot;TSP&quot;</span>, <span class="st">&quot;PM2.5&quot;</span>),</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>                                  <span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>                                  <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>                                  <span class="at">load =</span> <span class="fl">0.5</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>                                  <span class="at">process =</span> <span class="fu">c</span>(<span class="st">&quot;brake&quot;</span>, <span class="st">&quot;tyre&quot;</span>, <span class="st">&quot;road&quot;</span>),</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>                                  <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>ef_dt <span class="ot">&lt;-</span> <span class="fu">emis_to_dt</span>(emis_list,</span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>                    <span class="at">emi_vars =</span> <span class="st">&quot;emi&quot;</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>                    <span class="at">segment_vars =</span> <span class="st">&quot;speed&quot;</span>)</span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="fu">ggplot</span>(ef_dt) <span class="sc">+</span></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">as.numeric</span>(speed), <span class="at">y =</span> <span class="fu">as.numeric</span>(emi), <span class="at">color =</span> pollutant)) <span class="sc">+</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="at">facets =</span> <span class="fu">vars</span>(process)) <span class="sc">+</span></span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Speed (km/h)&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Emissions (g)&quot;</span>) <span class="sc">+</span></span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p>With the output of <code>transport_model()</code>, you can compare
+hot-exhaust and non-exhaust emissions on a real network, in three steps:
+a) estimate both types of emissions, b) aggregate them on a spatial
+grid, and c) plot them.</p>
+<div id="a-estimating-hot-exhaust-and-non-exhaust-emissions" class="section level3">
+<h3>a) Estimating hot-exhaust and non-exhaust emissions</h3>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">library</span>(gtfstools)</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co"># read GTFS</span></span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>gtfs_file <span class="ot">&lt;-</span> <span class="fu">system.file</span>(<span class="st">&quot;extdata/bra_cur_gtfs.zip&quot;</span>, <span class="at">package =</span> <span class="st">&quot;gtfs2emis&quot;</span>)</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>gtfs <span class="ot">&lt;-</span> gtfstools<span class="sc">::</span><span class="fu">read_gtfs</span>(gtfs_file) </span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>gtfs <span class="ot">&lt;-</span> gtfstools<span class="sc">::</span><span class="fu">read_gtfs</span>(gtfs_file)</span>
 <span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
 <span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co"># keep a single trip_id to speed up this example</span></span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>gtfs_small <span class="ot">&lt;-</span> gtfstools<span class="sc">::</span><span class="fu">filter_by_trip_id</span>(gtfs, <span class="at">trip_id =</span><span class="st">&quot;4451136&quot;</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>gtfs_small <span class="ot">&lt;-</span> gtfstools<span class="sc">::</span><span class="fu">filter_by_trip_id</span>(gtfs, <span class="at">trip_id =</span> <span class="st">&quot;4451136&quot;</span>)</span>
 <span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a></span>
 <span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co"># run transport model</span></span>
 <span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>tp_model <span class="ot">&lt;-</span> <span class="fu">transport_model</span>(<span class="at">gtfs_data =</span> gtfs_small,</span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>                            <span class="at">spatial_resolution =</span> <span class="dv">100</span>,</span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>                            <span class="at">parallel =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a></span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co"># Fleet data, using Brazilian emission model and fleet</span></span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>fleet_data_ef_emep <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>                                 <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
-<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>                                 <span class="at">euro =</span> <span class="st">&quot;V&quot;</span>,   <span class="co"># for hot-exhaust emissions </span></span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>                                 <span class="at">fuel =</span> <span class="st">&quot;D&quot;</span>,   <span class="co"># for hot-exhaust emissions </span></span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>                                 <span class="at">tech =</span> <span class="st">&quot;SCR&quot;</span>) <span class="co"># for hot-exhaust emissions </span></span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co"># Emission model (hot-exhaust)</span></span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>emi_list_he <span class="ot">&lt;-</span> <span class="fu">emission_model</span>(</span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>  <span class="at">tp_model =</span> tp_model,</span>
-<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>  <span class="at">ef_model =</span> <span class="st">&quot;ef_europe_emep&quot;</span>,</span>
-<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>  <span class="at">fleet_data =</span> fleet_data_ef_emep,</span>
-<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>  <span class="at">pollutant =</span> <span class="st">&quot;PM10&quot;</span></span>
-<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a>)</span>
-<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a></span>
-<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a><span class="co"># Emission model (non-exhaust)</span></span>
-<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>emi_list_ne <span class="ot">&lt;-</span> <span class="fu">emi_europe_emep_wear</span>(</span>
-<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a>  <span class="at">dist =</span> tp_model<span class="sc">$</span>dist,</span>
-<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a>  <span class="at">speed =</span> tp_model<span class="sc">$</span>speed,</span>
-<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a>  <span class="at">pollutant =</span> <span class="st">&quot;PM10&quot;</span>,</span>
-<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a>  <span class="at">veh_type =</span> <span class="fu">c</span>(<span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>),</span>
-<span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a>  <span class="at">fleet_composition =</span> <span class="fu">c</span>(<span class="dv">1</span>),</span>
-<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a>  <span class="at">load =</span> <span class="fl">0.5</span>,</span>
-<span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a>  <span class="at">process =</span> <span class="fu">c</span>(<span class="st">&quot;brake&quot;</span>,<span class="st">&quot;tyre&quot;</span>,<span class="st">&quot;road&quot;</span>),</span>
-<span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a>  <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb5-40"><a href="#cb5-40" tabindex="-1"></a></span>
-<span id="cb5-41"><a href="#cb5-41" tabindex="-1"></a>emi_list_ne<span class="sc">$</span>tp_model <span class="ot">&lt;-</span> tp_model</span></code></pre></div>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>                            <span class="at">spatial_resolution =</span> <span class="dv">100</span>)</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="co"># fleet data for the EMEP/EEA model (a single bus type)</span></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>fleet_data_ef_emep <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>                                 <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>                                 <span class="at">euro =</span> <span class="st">&quot;V&quot;</span>,   <span class="co"># for hot-exhaust emissions</span></span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>                                 <span class="at">fuel =</span> <span class="st">&quot;D&quot;</span>,   <span class="co"># for hot-exhaust emissions</span></span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>                                 <span class="at">tech =</span> <span class="st">&quot;SCR&quot;</span>) <span class="co"># for hot-exhaust emissions</span></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co"># emission model (hot-exhaust)</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>emi_list_he <span class="ot">&lt;-</span> <span class="fu">emission_model</span>(<span class="at">tp_model =</span> tp_model,</span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>                              <span class="at">ef_model =</span> <span class="st">&quot;ef_europe_emep&quot;</span>,</span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>                              <span class="at">fleet_data =</span> fleet_data_ef_emep,</span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>                              <span class="at">pollutant =</span> <span class="st">&quot;PM10&quot;</span>)</span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a></span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a><span class="co"># emission model (non-exhaust)</span></span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>emi_list_ne <span class="ot">&lt;-</span> <span class="fu">emi_europe_emep_wear</span>(<span class="at">dist =</span> tp_model<span class="sc">$</span>dist,</span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>                                    <span class="at">speed =</span> tp_model<span class="sc">$</span>speed,</span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>                                    <span class="at">pollutant =</span> <span class="st">&quot;PM10&quot;</span>,</span>
+<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a>                                    <span class="at">veh_type =</span> <span class="st">&quot;Ubus Std 15 - 18 t&quot;</span>,</span>
+<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a>                                    <span class="at">fleet_composition =</span> <span class="dv">1</span>,</span>
+<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a>                                    <span class="at">load =</span> <span class="fl">0.5</span>,</span>
+<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a>                                    <span class="at">process =</span> <span class="fu">c</span>(<span class="st">&quot;brake&quot;</span>, <span class="st">&quot;tyre&quot;</span>, <span class="st">&quot;road&quot;</span>),</span>
+<span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a>                                    <span class="at">as_list =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a></span>
+<span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a><span class="co"># attach the transport model so emis_grid() and emis_summary() can use it</span></span>
+<span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a>emi_list_ne<span class="sc">$</span>tp_model <span class="ot">&lt;-</span> tp_model</span></code></pre></div>
 </div>
-<div id="b-creating-spatial-grid" class="section level3">
-<h3>b) Creating spatial grid</h3>
+<div id="b-aggregating-emissions-on-a-spatial-grid" class="section level3">
+<h3>b) Aggregating emissions on a spatial grid</h3>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># create spatial grid</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>grid <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_make_grid</span>(</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">x =</span> sf<span class="sc">::</span><span class="fu">st_make_valid</span>(tp_model)</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  , <span class="at">cellsize =</span> <span class="fl">0.25</span> <span class="sc">/</span> <span class="dv">200</span></span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  , <span class="at">crs=</span> <span class="dv">4326</span></span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  , <span class="at">what =</span> <span class="st">&quot;polygons&quot;</span></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  , <span class="at">square =</span> <span class="cn">FALSE</span></span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>)</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co"># grid (hot-exhaust)</span></span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>emi_grid_he <span class="ot">&lt;-</span> <span class="fu">emis_grid</span>( emi_list_he,grid,<span class="at">time_resolution =</span> <span class="st">&#39;day&#39;</span></span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>                          ,<span class="at">aggregate =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="fu">setDT</span>(emi_grid_he)</span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>pol_names <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">names</span>(emi_grid_he),<span class="st">&quot;geometry&quot;</span>)</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>emi_grid_he_dt <span class="ot">&lt;-</span> <span class="fu">melt</span>(emi_grid_he,<span class="at">measure.vars =</span> pol_names,<span class="at">id.vars =</span> <span class="st">&quot;geometry&quot;</span>)</span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>emi_grid_he_dt <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_as_sf</span>(emi_grid_he_dt)</span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a></span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co"># grid (non-exhaust)</span></span>
-<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>emi_grid_ne <span class="ot">&lt;-</span> <span class="fu">emis_grid</span>( emi_list_ne,grid,<span class="at">time_resolution =</span> <span class="st">&#39;day&#39;</span></span>
-<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>                       ,<span class="at">aggregate =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="fu">setDT</span>(emi_grid_ne)</span>
-<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>pol_names <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">names</span>(emi_grid_ne),<span class="st">&quot;geometry&quot;</span>)</span>
-<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>emi_grid_ne_dt <span class="ot">&lt;-</span> <span class="fu">melt</span>(emi_grid_ne,<span class="at">measure.vars =</span> pol_names,<span class="at">id.vars =</span> <span class="st">&quot;geometry&quot;</span>)</span>
-<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>emi_grid_ne_dt <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_as_sf</span>(emi_grid_ne_dt)</span>
-<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a></span>
-<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a><span class="co"># bind grid</span></span>
-<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>emi_grid_dt <span class="ot">&lt;-</span> data.table<span class="sc">::</span><span class="fu">rbindlist</span>(<span class="at">l =</span> <span class="fu">list</span>(emi_grid_he_dt,emi_grid_ne_dt))</span>
-<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a>emi_grid_sf  <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_as_sf</span>(emi_grid_dt)</span></code></pre></div>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>grid <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_make_grid</span>(<span class="at">x =</span> sf<span class="sc">::</span><span class="fu">st_make_valid</span>(tp_model),</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>                         <span class="at">cellsize =</span> <span class="fl">0.25</span> <span class="sc">/</span> <span class="dv">200</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>                         <span class="at">crs =</span> <span class="dv">4326</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>                         <span class="at">what =</span> <span class="st">&quot;polygons&quot;</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>                         <span class="at">square =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co"># grid (hot-exhaust)</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>emi_grid_he <span class="ot">&lt;-</span> <span class="fu">emis_grid</span>(emi_list_he,</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>                         <span class="at">grid =</span> grid,</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>                         <span class="at">time_resolution =</span> <span class="st">&quot;day&quot;</span>,</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>                         <span class="at">aggregate =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>data.table<span class="sc">::</span><span class="fu">setDT</span>(emi_grid_he)</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>pol_names <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">names</span>(emi_grid_he), <span class="st">&quot;geometry&quot;</span>)</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>emi_grid_he_dt <span class="ot">&lt;-</span> data.table<span class="sc">::</span><span class="fu">melt</span>(emi_grid_he,</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>                                   <span class="at">measure.vars =</span> pol_names,</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>                                   <span class="at">id.vars =</span> <span class="st">&quot;geometry&quot;</span>)</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>emi_grid_he_dt <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_as_sf</span>(emi_grid_he_dt)</span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co"># grid (non-exhaust)</span></span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>emi_grid_ne <span class="ot">&lt;-</span> <span class="fu">emis_grid</span>(emi_list_ne,</span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>                         <span class="at">grid =</span> grid,</span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>                         <span class="at">time_resolution =</span> <span class="st">&quot;day&quot;</span>,</span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>                         <span class="at">aggregate =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>data.table<span class="sc">::</span><span class="fu">setDT</span>(emi_grid_ne)</span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>pol_names <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">names</span>(emi_grid_ne), <span class="st">&quot;geometry&quot;</span>)</span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>emi_grid_ne_dt <span class="ot">&lt;-</span> data.table<span class="sc">::</span><span class="fu">melt</span>(emi_grid_ne,</span>
+<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a>                                   <span class="at">measure.vars =</span> pol_names,</span>
+<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a>                                   <span class="at">id.vars =</span> <span class="st">&quot;geometry&quot;</span>)</span>
+<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a>emi_grid_ne_dt <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_as_sf</span>(emi_grid_ne_dt)</span>
+<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a></span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a><span class="co"># bind grids</span></span>
+<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a>emi_grid_dt <span class="ot">&lt;-</span> data.table<span class="sc">::</span><span class="fu">rbindlist</span>(<span class="at">l =</span> <span class="fu">list</span>(emi_grid_he_dt, emi_grid_ne_dt))</span>
+<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>emi_grid_sf <span class="ot">&lt;-</span> sf<span class="sc">::</span><span class="fu">st_as_sf</span>(emi_grid_dt)</span></code></pre></div>
 </div>
-<div id="c-generating-spatial-and-temporal-patterns" class="section level3">
-<h3>c) Generating spatial and temporal patterns</h3>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co"># plot</span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">ggplot</span>(emi_grid_sf) <span class="sc">+</span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill=</span> <span class="fu">as.numeric</span>(value)), <span class="at">color=</span><span class="cn">NA</span>) <span class="sc">+</span></span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="fu">geom_sf</span>(<span class="at">data =</span> tp_model<span class="sc">$</span>geometry,<span class="at">color =</span> <span class="st">&quot;black&quot;</span>)<span class="sc">+</span></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="fu">scale_fill_continuous</span>(<span class="at">type =</span> <span class="st">&quot;viridis&quot;</span>)<span class="sc">+</span></span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">fill =</span> <span class="st">&quot;PM10 (g)&quot;</span>)<span class="sc">+</span></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="at">facets =</span> <span class="fu">vars</span>(variable),<span class="at">nrow =</span> <span class="dv">1</span>)<span class="sc">+</span></span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>  <span class="fu">theme_void</span>()</span></code></pre></div>
-<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
-<p>The total emissions can be also viewed in bar graphics</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># Emissions by time</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>emi_time_he <span class="ot">&lt;-</span> <span class="fu">emis_summary</span>(emi_list_he,<span class="at">by =</span> <span class="st">&quot;time&quot;</span>)</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>emi_time_ne <span class="ot">&lt;-</span> <span class="fu">emis_summary</span>(emi_list_ne,<span class="at">by =</span> <span class="st">&quot;time&quot;</span>)</span>
+<div id="c-plotting-the-emissions" class="section level3">
+<h3>c) Plotting the emissions</h3>
+<p>The map shows daily <code>PM10</code> emissions in each grid cell, by
+process:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">ggplot</span>(emi_grid_sf) <span class="sc">+</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill =</span> <span class="fu">as.numeric</span>(value)), <span class="at">color =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="fu">geom_sf</span>(<span class="at">data =</span> tp_model<span class="sc">$</span>geometry, <span class="at">color =</span> <span class="st">&quot;black&quot;</span>) <span class="sc">+</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="fu">scale_fill_continuous</span>(<span class="at">type =</span> <span class="st">&quot;viridis&quot;</span>) <span class="sc">+</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">fill =</span> <span class="st">&quot;PM10 (g)&quot;</span>) <span class="sc">+</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="at">facets =</span> <span class="fu">vars</span>(variable), <span class="at">nrow =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="fu">theme_void</span>()</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p>And the bar chart compares the total emissions of each process:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># emissions by time</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>emi_time_he <span class="ot">&lt;-</span> <span class="fu">emis_summary</span>(emi_list_he, <span class="at">by =</span> <span class="st">&quot;time&quot;</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>emi_time_ne <span class="ot">&lt;-</span> <span class="fu">emis_summary</span>(emi_list_ne, <span class="at">by =</span> <span class="st">&quot;time&quot;</span>)</span>
 <span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a></span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>emi_time <span class="ot">&lt;-</span> data.table<span class="sc">::</span><span class="fu">rbindlist</span>(<span class="at">l =</span> <span class="fu">list</span>(emi_time_he,emi_time_ne))</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>emi_time <span class="ot">&lt;-</span> data.table<span class="sc">::</span><span class="fu">rbindlist</span>(<span class="at">l =</span> <span class="fu">list</span>(emi_time_he, emi_time_ne))</span>
 <span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a></span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="fu">ggplot</span>(emi_time)<span class="sc">+</span></span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="fu">aes</span>(<span class="at">x =</span> process,<span class="at">y =</span> <span class="fu">as.numeric</span>(emi),<span class="at">fill =</span> <span class="fu">as.numeric</span>(emi)))<span class="sc">+</span></span>
-<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  <span class="fu">scale_fill_continuous</span>(<span class="at">type =</span> <span class="st">&quot;viridis&quot;</span>)<span class="sc">+</span></span>
-<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">fill =</span> <span class="st">&quot;PM10 level&quot;</span>,<span class="at">y =</span> <span class="st">&quot;Emissions (g)&quot;</span>)<span class="sc">+</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="fu">ggplot</span>(emi_time) <span class="sc">+</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="fu">aes</span>(<span class="at">x =</span> process, <span class="at">y =</span> <span class="fu">as.numeric</span>(emi), <span class="at">fill =</span> <span class="fu">as.numeric</span>(emi))) <span class="sc">+</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  <span class="fu">scale_fill_continuous</span>(<span class="at">type =</span> <span class="st">&quot;viridis&quot;</span>) <span class="sc">+</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">fill =</span> <span class="st">&quot;PM10 (g)&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Emissions (g)&quot;</span>) <span class="sc">+</span></span>
 <span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div>
-<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
 </div>
 </div>
 <div id="references" class="section level2">
@@ -801,7 +809,7 @@ visualizations.</p>
 <div id="report-a-bug" class="section level2">
 <h2>Report a bug</h2>
 <p>If you have any suggestions or want to report an error, please visit
-<a href="https://github.com/ipeaGIT/gtfs2emis/issues">the package GitHub
+<a href="https://github.com/ipea/gtfs2emis/issues">the package GitHub
 page</a>.</p>
 </div>
 

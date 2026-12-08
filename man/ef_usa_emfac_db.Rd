@@ -20,26 +20,26 @@ such as "5-10", "10-15", "15-20", "20-25", "25-30", "30-35", "35-40", "40-45", "
 }
 }
 \source{
-\url{https://arb.ca.gov/emfac/emissions-inventory}
+\url{https://emfac.arb.ca.gov/emissions-inventory/}
 }
 \usage{
 ef_usa_emfac_db
 }
 \description{
-Running exhaust emissions factors from \href{https://arb.ca.gov/emfac/emissions-inventory}{EMFAC2017 model}.
+Running exhaust emissions factors from \href{https://emfac.arb.ca.gov/emissions-inventory/}{EMFAC2017 model}.
 The model generates emission factors (EF) of urban buses in California (United States), considering
 different pollutants, years of reference, model year, fuel, speed ranges,
 type of regions, model version, and type of season. Currently, the package
 supports EFs only for "Statewide" region type, and "Annual" season.
-Specific data of other regions and seasons can be download at <\url{https://arb.ca.gov/emfac/emissions-inventory}>.
+Specific data of other regions and seasons can be download at <\url{https://emfac.arb.ca.gov/emissions-inventory/}>.
 }
 \details{
 The function returns the data in a data.frame format. The R script used to process
 the raw EMFAC database can be found in the repository
-<\url{https://github.com/ipeaGIT/gtfs2emis/blob/master/data-raw/ef_usa_emfac_db.R}>.
+<\url{https://github.com/ipea/gtfs2emis/blob/master/data-raw/ef_usa_emfac_db.R}>.
 }
 \seealso{
-Other emission factor data: 
+Other emission factor data:
 \code{\link{ef_brazil_cetesb_db}},
 \code{\link{ef_europe_emep_db}},
 \code{\link{ef_usa_moves_db}}

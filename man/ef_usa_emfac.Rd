@@ -4,7 +4,7 @@
 \alias{ef_usa_emfac}
 \title{Running exhaust emissions factors for buses from United States (EMFAC2017 model)}
 \source{
-\url{https://arb.ca.gov/emfac/}
+\url{https://emfac.arb.ca.gov/}
 }
 \usage{
 ef_usa_emfac(
@@ -45,13 +45,13 @@ List or data.table. Emission factors in units 'g/km' by speed and model_year.
 }
 \description{
 Returns a vector or data.frame of emission factors for buses based on the
-\href{https://arb.ca.gov/emfac/}{California EMission Factor model (EMFAC2017)}.
+\href{https://emfac.arb.ca.gov/}{California EMission Factor model (EMFAC2017)}.
 The model considers emission factors (EF) of urban buses in California
 (United States), considering different pollutants, years of reference, model
 year, fuel, speed ranges, type of regions, model version, and type of season.
 The gtfs2emis package currently supports EF only for "Statewide" region type,
 and "Annual" season.  Specific data of these variables can be download at
-<\url{https://arb.ca.gov/emfac/emissions-inventory}>.
+<\url{https://emfac.arb.ca.gov/emissions-inventory/}>.
 }
 \examples{
 df <- ef_usa_emfac(
@@ -64,11 +64,11 @@ df <- ef_usa_emfac(
         )
 }
 \seealso{
-Other Emission factor model: 
-\code{\link{ef_brazil_cetesb}()},
-\code{\link{ef_europe_emep}()},
-\code{\link{ef_scaled_euro}()},
-\code{\link{ef_usa_moves}()},
-\code{\link{emi_europe_emep_wear}()}
+Other Emission factor model:
+\code{\link[=ef_brazil_cetesb]{ef_brazil_cetesb()}},
+\code{\link[=ef_europe_emep]{ef_europe_emep()}},
+\code{\link[=ef_scaled_euro]{ef_scaled_euro()}},
+\code{\link[=ef_usa_moves]{ef_usa_moves()}},
+\code{\link[=emi_europe_emep_wear]{emi_europe_emep_wear()}}
 }
 \concept{Emission factor model}

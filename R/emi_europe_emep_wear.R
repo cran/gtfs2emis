@@ -19,7 +19,7 @@
 #'  "PM10","PM2.5", "PM1.0","PM0.1". Please note that emissions factors for 
 #'  "PM1.0" and "PM0.1" are  not available for road surface wear process.
 #' @param veh_type character; Bus type, classified in "Ubus Midi <=15 t",
-#' "Ubus Std 15 - 18 t", "Ubus Artic >18 t", "Coaches Std >18 t", or "Coaches Artic >18 t".
+#' "Ubus Std 15 - 18 t", "Ubus Artic >18 t", "Coaches Std <=18 t", or "Coaches Artic >18 t".
 #' @param fleet_composition vector; Fleet composition, which is a distribution 
 #' of fleet based on frequency. If there is only one, 'fleet_composition' is 1.0.
 #' @param load numeric; Load ratio, classified in 0.0, 0.5 and 1.0. Default is 0.5.
@@ -101,7 +101,8 @@
 #'  where:
 #'  - EF_tsp_brake_hdv  = heavy-duty vehicle emission factor for TSP, 
 #'  - LCF_brake         = load correction factor for brake wear,
-#'  - EF_tsp_brake_pc   = passenger car emission factor for TSP,
+#'  - EF_tsp_brake_pc   = passenger car (ICE) emission factor for TSP, 0.0122 g/km
+#'    (EMEP/EEA guidebook 2019, Table 3-6),
 #'   
 #' and
 #'  LCF_brake = 1 + (0.79 x LF),
@@ -177,55 +178,64 @@ emi_europe_emep_wear <- function(dist,speed,pollutant,veh_type,
   # as_list = TRUE
   # check inputs ----------
   # speed
-  checkmate::assert_vector(speed,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_numeric(speed,lower = 1,upper = 130)
-  checkmate::assert_class(speed,"units")
-  if(units(speed)$numerator != "km" | units(speed)$denominator != "h"){
-    stop("Invalid 'speed' units: 'speed' needs to be in 'km/h' units.")
+  assert_vector(speed,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_numeric(speed,lower = 1,upper = 130)
+  assert_class(speed,"units")
+  if(!has_units(speed, "km h-1")){
+    cli::cli_abort(c("{.arg speed} must be in {.val km/h}."
+                     , "x" = "It has units {.val {units::deparse_unit(speed)}}.")
+                   , class = "gtfs2emis_error")
   }
   # dist
-  checkmate::assert_vector(dist,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_numeric(dist,any.missing = FALSE,min.len = 1)
-  checkmate::assert_class(dist,"units")
-  if(units(dist)$numerator != "km"){
-    stop("Invalid 'dist' argument: 'units' should be in 'km'.")
+  assert_vector(dist,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_numeric(dist,any.missing = FALSE,min.len = 1)
+  assert_class(dist,"units")
+  if(!has_units(dist, "km")){
+    cli::cli_abort(c("{.arg dist} must be in {.val km}."
+                     , "x" = "It has units {.val {units::deparse_unit(dist)}}.")
+                   , class = "gtfs2emis_error")
   }
   # length dist and speed
-  checkmate::check_true(length(speed) == length(dist),na.ok = FALSE)
+  if(!length(speed) %in% c(1L, length(dist))){
+    cli::cli_abort(c("{.arg speed} must have length 1 or the length of {.arg dist} ({length(dist)})."
+                     , "x" = "It has length {length(speed)}.")
+                   , class = "gtfs2emis_error")
+  }
   # veh_type
-  checkmate::assert_vector(veh_type,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_class(veh_type,"character")
+  assert_vector(veh_type,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_class(veh_type,"character")
   names_veh <- c("Ubus Midi <=15 t","Ubus Std 15 - 18 t","Ubus Artic >18 t"
                  ,"Coaches Std <=18 t","Coaches Artic >18 t")
-  for(i in veh_type) checkmate::assert_choice(i,names_veh)
+  for(i in veh_type) assert_choice(i,names_veh, .var.name = "veh_type")
   # process
-  checkmate::assert_vector(process,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_class(process,"character")
+  assert_vector(process,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_class(process,"character")
   name_process <- c('tyre','brake','road')
-  for(i in process) checkmate::assert_choice(i,name_process)
+  for(i in process) assert_choice(i,name_process, .var.name = "process")
   # pollutant
-  checkmate::assert_vector(pollutant,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_character(pollutant,any.missing = FALSE,min.len = 1)
+  assert_vector(pollutant,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_character(pollutant,any.missing = FALSE,min.len = 1)
   for(i in process){
     if(i != "road"){
-      for(j in pollutant) checkmate::assert_choice(j,c('TSP','PM10','PM2.5','PM1.0','PM0.1'),null.ok = FALSE)
+      for(j in pollutant) assert_choice(j,c('TSP','PM10','PM2.5','PM1.0','PM0.1'),null.ok = FALSE, .var.name = "pollutant")
     }else{
-      for(j in pollutant) checkmate::assert_choice(j,c('TSP','PM10','PM2.5'),null.ok = FALSE)
+      for(j in pollutant) assert_choice(j,c('TSP','PM10','PM2.5'),null.ok = FALSE, .var.name = "pollutant")
     }
   }
   # fleet_composition
-  checkmate::assert_vector(fleet_composition,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_numeric(fleet_composition,any.missing = FALSE,min.len = 1,lower = 0,upper = 1)
+  assert_vector(fleet_composition,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_numeric(fleet_composition,any.missing = FALSE,min.len = 1,lower = 0,upper = 1)
   # load factor
-  checkmate::assert_vector(load,any.missing = FALSE,min.len = 1,null.ok = FALSE)
-  checkmate::assert_numeric(load,lower = 0,upper = 1)
-  checkmate::assert_class(load,"numeric")
-  if(length(load) != 1){
-    checkmate::check_true(length(load) == length(dist),na.ok = FALSE)
-    checkmate::check_true(length(load) == length(speed),na.ok = FALSE)
+  assert_vector(load,any.missing = FALSE,min.len = 1,null.ok = FALSE)
+  assert_numeric(load,lower = 0,upper = 1)
+  assert_class(load,"numeric")
+  if(!length(load) %in% c(1L, length(dist))){
+    cli::cli_abort(c("{.arg load} must have length 1 or the length of {.arg dist} ({length(dist)})."
+                     , "x" = "It has length {length(load)}.")
+                   , class = "gtfs2emis_error")
   }
   # as_list
-  checkmate::assert_logical(as_list, any.missing = FALSE) 
+  assert_logical(as_list, any.missing = FALSE) 
   
   # Adjust lengths
   # check lengths----
@@ -256,12 +266,12 @@ emi_europe_emep_wear <- function(dist,speed,pollutant,veh_type,
                         speed <= units::set_units(95,'km/h'))
     sb[id_speed] <- -0.0270 * as.numeric(speed[id_speed]) + 2.75
     # interv. 3
-    sb[speed > units::set_units(90,'km/h')] <- 0.185
+    sb[speed > units::set_units(95,'km/h')] <- 0.185
     return(sb)
   }
   # internal tables from EMEP
   # tyre wear | break wear
-  size_class <- data.table::data.table("pol" = c('TSP','PM10','PM2.5','PM1','PM0.1')
+  size_class <- data.table::data.table("pol" = c('TSP','PM10','PM2.5','PM1.0','PM0.1')
                                        ,"mf_tw" = c(1.000,0.600,0.420,0.060,0.048)
                                        ,"mf_bw" = c(1.000,0.980,0.390,0.100,0.080)
                                        ,"mf_rs" = c(1.000,0.500,0.270,NA    ,NA  ))
@@ -278,7 +288,7 @@ emi_europe_emep_wear <- function(dist,speed,pollutant,veh_type,
       # load correction factor
       lcf_tw <- 1.41 + 1.38 * load
       # number of axles
-      n_axle <- n_axle_table[veh %in% tmp_veh_type,n_axle]
+      n_axle <- n_axle_table$n_axle[match(tmp_veh_type, n_axle_table$veh)]
       # emission factor
       ef_tsp_pc_tw <- units::set_units(0.0107,'g/km')
       ef_tsp_bus_tw <- as.matrix(n_axle * fleet_composition) %*%  t(lcf_tw * ef_tsp_pc_tw * 0.5)
@@ -299,7 +309,9 @@ emi_europe_emep_wear <- function(dist,speed,pollutant,veh_type,
       # mass fraction
       mass_bw <- size_class[pol %in% pollutant,mf_bw]
       # emission factor
-      ef_tsp_pc_bw <-  0.0075 # g/km
+      # EMEP/EEA guidebook 2019, 1.A.3.b.vi, Table 3-6 (passenger cars, ICE) and eq. 6.
+      # The chapter's text and HDV range still use 3.13 x 0.0075; we follow eq. 6 as printed.
+      ef_tsp_pc_bw <-  0.0122 # g/km
       ef_tsp_bus_bw <- 1.956 * lcf_bw * ef_tsp_pc_bw
       #ef_tsp_bus_bw <- units::set_units(ef_tsp_bus_bw,'g/km')
       # speed corrections
@@ -307,7 +319,8 @@ emi_europe_emep_wear <- function(dist,speed,pollutant,veh_type,
       # emission
       tmp_emi <- as.matrix(ef_tsp_bus_bw) %*% as.matrix(t((fleet_composition * mass_bw)))
       tmp2 <- as.matrix(dist) * speed_cor_bw
-      tmp3 <- lapply(1:ncol(tmp_emi),function(i){tmp2 %*% tmp_emi[,i]})
+      # element-wise: tmp_emi[,i] has one value per load (1 or one per segment)
+      tmp3 <- lapply(1:ncol(tmp_emi),function(i){as.numeric(tmp2) * tmp_emi[,i]})
       tmp3 <- do.call(cbind,tmp3)
       tmp_emi <- units::set_units(tmp3,"g")
     }

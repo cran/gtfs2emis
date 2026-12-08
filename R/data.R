@@ -18,10 +18,10 @@
 #' The package presents a combination of emission factors from EMEP/EEA guidelines of 2007,
 #'  2013, 2016, and 2019, aiming to cover a greater number of pollutants and vehicle segments.
 #'  The script used to process the raw EMEP/EEA databases can be found in the repository
-#'  <<https://github.com/ipeaGIT/gtfs2emis/blob/master/data-raw/ef_europe_emep_db.R>>.
+#'  <<https://github.com/ipea/gtfs2emis/blob/master/data-raw/ef_europe_emep_db.R>>.
 #'  
 #'  
-#' @format A data.table with 6431 rows and 22 variables:
+#' @format A data.table with 9388 rows and 22 variables:
 #' \describe{
 #' \item{Category}{Buses.}
 #' \item{Fuel}{Fuel type, classified in "D" (Diesel),"DHD" (Diesel Hybrid ~ Diesel),
@@ -32,7 +32,7 @@
 #' \item{Technology}{character; After treatment technology, classified in "SCR" (Selective Catalytic Reduction), 
 #' "EGR" (Exhaust Gas Recirculation), and "DPF+SCR" (Diesel Particulate Filter + SCR, for Euro VI). Default is "SCR" for "IV" and "V". There are 
 #' no available after treatment technology associated with euro standards "Conventional", "I", "II" and "III". }
-#' \item{Pol}{character; Pollutant, classified in "FC","CO2","CO","NOx","VOC","PM10","EC","CH4","NH3","N2O". "FC" means Fuel Consumption. }
+#' \item{Pol}{character; Pollutant, classified in "FC","CO2","CO","NOx","VOC","PM10","EC","CH4","NH3","N2O". "FC" is fuel consumption (g/km); "EC" is energy consumption (MJ/km). }
 #' \item{Vmin}{Minimum speed for emission factor estimation, in km/h.}
 #' \item{Vmax}{Maximum speed for emission factor estimation, in km/h.}
 #' \item{Alpha, Beta, Gamma, Delta, Epsilon, Zita, Hta, Thita}{Constant parameters.}
@@ -50,16 +50,16 @@
 
 #' Emission factors from California Air Resources Board (EMFAC Model)
 #' 
-#' Running exhaust emissions factors from [EMFAC2017 model](https://arb.ca.gov/emfac/emissions-inventory).
+#' Running exhaust emissions factors from [EMFAC2017 model](https://emfac.arb.ca.gov/emissions-inventory/).
 #'  The model generates emission factors (EF) of urban buses in California (United States), considering 
 #' different pollutants, years of reference, model year, fuel, speed ranges,
 #' type of regions, model version, and type of season. Currently, the package 
 #' supports EFs only for "Statewide" region type, and "Annual" season. 
-#' Specific data of other regions and seasons can be download at <<https://arb.ca.gov/emfac/emissions-inventory>>.
+#' Specific data of other regions and seasons can be download at <<https://emfac.arb.ca.gov/emissions-inventory/>>.
 #' 
 #' The function returns the data in a data.frame format. The R script used to process 
 #' the raw EMFAC database can be found in the repository
-#' <<https://github.com/ipeaGIT/gtfs2emis/blob/master/data-raw/ef_usa_emfac_db.R>>.
+#' <<https://github.com/ipea/gtfs2emis/blob/master/data-raw/ef_usa_emfac_db.R>>.
 #' 
 #'
 #' @format A data.table with 79198 rows and 8 variables:
@@ -75,7 +75,7 @@
 #'  such as "5-10", "10-15", "15-20", "20-25", "25-30", "30-35", "35-40", "40-45", "45-50"
 #'   "50-55", "55-60", "60-65", "65-70", "70-75", "75-80", "80-85", "85-90", ">90" mph (miles/h)}
 #' }
-#' @source \url{https://arb.ca.gov/emfac/emissions-inventory}
+#' @source \url{https://emfac.arb.ca.gov/emissions-inventory/}
 #' @family emission factor data
 "ef_usa_emfac_db" # data(ef_usa_emfac_db)
 
@@ -120,7 +120,7 @@
 #' Environment Company of Sao Paulo, Brazil (CETESB) 2017,
 #' and obtained from [vein package](https://github.com/atmoschem/vein).
 #' The R script used to organize the CETESB database can be found in the repository
-#' <<https://github.com/ipeaGIT/gtfs2emis/blob/master/data-raw/ef_brazil_cetesb_db.R>>.
+#' <<https://github.com/ipea/gtfs2emis/blob/master/data-raw/ef_brazil_cetesb_db.R>>.
 #'
 #'
 #' @format  A data.table:

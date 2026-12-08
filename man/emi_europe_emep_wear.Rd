@@ -26,7 +26,7 @@ emi_europe_emep_wear(
 "PM1.0" and "PM0.1" are  not available for road surface wear process.}
 
 \item{veh_type}{character; Bus type, classified in "Ubus Midi <=15 t",
-"Ubus Std 15 - 18 t", "Ubus Artic >18 t", "Coaches Std >18 t", or "Coaches Artic >18 t".}
+"Ubus Std 15 - 18 t", "Ubus Artic >18 t", "Coaches Std <=18 t", or "Coaches Artic >18 t".}
 
 \item{fleet_composition}{vector; Fleet composition, which is a distribution
 of fleet based on frequency. If there is only one, 'fleet_composition' is 1.0.}
@@ -131,7 +131,8 @@ where:
 \itemize{
 \item EF_tsp_brake_hdv  = heavy-duty vehicle emission factor for TSP,
 \item LCF_brake         = load correction factor for brake wear,
-\item EF_tsp_brake_pc   = passenger car emission factor for TSP,
+\item EF_tsp_brake_pc   = passenger car (ICE) emission factor for TSP, 0.0122 g/km
+(EMEP/EEA guidebook 2019, Table 3-6),
 }
 
 and
@@ -199,11 +200,11 @@ emi_europe_emep_wear(dist = units::set_units(1,"km"),
                      as_list = TRUE)
 }
 \seealso{
-Other Emission factor model: 
-\code{\link{ef_brazil_cetesb}()},
-\code{\link{ef_europe_emep}()},
-\code{\link{ef_scaled_euro}()},
-\code{\link{ef_usa_emfac}()},
-\code{\link{ef_usa_moves}()}
+Other Emission factor model:
+\code{\link[=ef_brazil_cetesb]{ef_brazil_cetesb()}},
+\code{\link[=ef_europe_emep]{ef_europe_emep()}},
+\code{\link[=ef_scaled_euro]{ef_scaled_euro()}},
+\code{\link[=ef_usa_emfac]{ef_usa_emfac()}},
+\code{\link[=ef_usa_moves]{ef_usa_moves()}}
 }
 \concept{Emission factor model}

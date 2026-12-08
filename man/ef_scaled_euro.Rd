@@ -32,8 +32,9 @@ Local emission factors, in units 'g/km'.}
 \item{euro}{character. Euro period of vehicle, classified in "Conventional",
 "I", "II", "III", "IV", "V", "VI", and "EEV".}
 
-\item{pollutant}{character. Pollutant: "FC", "CO2", "CO", "NOx", "VOC",
-"PM10", "EC", "CH4", "NH3", "N2O", "FC" (fuel consumption).}
+\item{pollutant}{character. Pollutant: "FC" (fuel consumption), "CO2", "CO",
+"NOx", "VOC", "PM10", "CH4", "NH3" or "N2O". "EC" (energy consumption,
+MJ/km) is not supported.}
 
 \item{fuel}{character. Fuel type, classified in "D" (Diesel), "DHD" (Diesel
 Hybrid ~ Diesel), "DHE" (Diesel Hybrid ~ Electricity), "CNG"
@@ -50,10 +51,11 @@ report.}
 
 \item{slope}{numeric. Slope gradient, categorized in -0.06, -0.04, -0.02,
 0.00, 0.02, 0.04 and 0.06. Negative gradients means downhills and
-positive uphills. Default is 0.0.}
+positive uphills. Default is 0.0. Either one value or one per \code{speed}.}
 
 \item{load}{numeric. Passenger load ratio, classified in 0.0, 0.5 and 1.0.
-Default is 0.5.}
+Default is 0.5. \code{slope} and \code{load} change only the speed-dependent
+EMEP/EEA factor; the reference at \code{SDC} always uses slope 0 and load 0.5.}
 
 \item{fcorr}{numeric. Correction based on fuel composition. The length must
 be one per each euro standards. Default is 1.0.}
@@ -108,11 +110,11 @@ temp_ef_scaled <- ef_scaled_euro(
                     )
 }
 \seealso{
-Other Emission factor model: 
-\code{\link{ef_brazil_cetesb}()},
-\code{\link{ef_europe_emep}()},
-\code{\link{ef_usa_emfac}()},
-\code{\link{ef_usa_moves}()},
-\code{\link{emi_europe_emep_wear}()}
+Other Emission factor model:
+\code{\link[=ef_brazil_cetesb]{ef_brazil_cetesb()}},
+\code{\link[=ef_europe_emep]{ef_europe_emep()}},
+\code{\link[=ef_usa_emfac]{ef_usa_emfac()}},
+\code{\link[=ef_usa_moves]{ef_usa_moves()}},
+\code{\link[=emi_europe_emep_wear]{emi_europe_emep_wear()}}
 }
 \concept{Emission factor model}
